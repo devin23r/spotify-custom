@@ -8,6 +8,8 @@
     background: "aero:background",
     imageUrl: "aero:imageUrl",
     motion: "aero:motion",
+    lyrics: "aero:lyrics",
+    tab: "aero:tab",
     parallax: "aero:parallax",
     trail: "aero:trail",
     react: "aero:react",
@@ -3382,7 +3384,7 @@
 
     const xmasSection = [el("h3", { textContent: "Weihnachten & Silvester" }), xmasGrid];
     const mainSection = [el("h3", { textContent: "Themes" }), themeGrid];
-    const root = el("div", { className: "aero-picker" }, [
+    const root = el("div", { className: "aero-pane" }, [
       ...(isXmasSeason() ? [...xmasSection, ...mainSection] : [...mainSection, ...xmasSection]),
       el("h3", { textContent: "Extras" }),
       extras,
@@ -3400,12 +3402,157 @@
     return { root, previews, still };
   }
 
+  // =====================================================================
+  //  Lyrics: look of the lyrics preview card (right panel) and the big lyrics page.
+  //  Spotify colors lyrics through --lyrics-color-* variables on the container; user.css
+  //  overrides them with the --aero-ly-* values set here. Changes apply live, no reload.
+  // =====================================================================
+  const LYRICS_DEFAULTS = { color: "song", dim: 0.5, font: "spotify", size: 1, bold: false, upper: false, align: "left", glow: "none", card: "glass", motion: "none", page: true };
+  const LY_COLORS = { white: "255,255,255", gold: "255,210,120", pink: "255,140,200", cyan: "120,225,255", mint: "130,255,190" };
+  const LY_FONTS = {
+    clean: '"Segoe UI Variable Display", "Segoe UI", sans-serif',
+    serif: 'Georgia, "Times New Roman", serif',
+    mono: '"Cascadia Code", Consolas, monospace',
+    narrow: 'Bahnschrift, "Arial Narrow", sans-serif',
+    hand: '"Segoe Print", "Comic Sans MS", cursive',
+  };
+  const LY_GLOW = { none: "0px", soft: "8px", strong: "18px" };
+
+  function readLyrics() {
+    try {
+      const saved = JSON.parse(read(STORE.lyrics, "{}"));
+      return { ...LYRICS_DEFAULTS, ...(saved && typeof saved === "object" ? saved : {}) };
+    } catch {
+      return { ...LYRICS_DEFAULTS };
+    }
+  }
+
+  function applyLyrics(o) {
+    const html = document.documentElement;
+    const st = html.style;
+    const flag = (c, on) => html.classList.toggle(c, !!on);
+    flag("aero-ly", true);
+    flag("aero-ly-color", o.color !== "song");
+    flag("aero-ly-rainbow", o.color === "rainbow");
+    flag("aero-ly-font", o.font !== "spotify" && LY_FONTS[o.font]);
+    flag("aero-ly-bold", o.bold);
+    flag("aero-ly-page", o.page);
+    for (const c of ["glass", "clear", "dark", "song", "accent"]) flag(`aero-ly-card-${c}`, o.card === c);
+    for (const m of ["float", "pulse"]) flag(`aero-ly-motion-${m}`, o.motion === m);
+    const rgb = o.color === "accent" ? "var(--spice-rgb-button)" : LY_COLORS[o.color] || "255,255,255";
+    st.setProperty("--aero-ly-active", `rgb(${rgb})`);
+    st.setProperty("--aero-ly-passed", `rgba(${rgb}, 0.78)`);
+    st.setProperty("--aero-ly-inactive", `rgba(var(--spice-rgb-text), ${clamp(Number(o.dim) || 0.5, 0.15, 0.95)})`);
+    st.setProperty("--aero-ly-font", LY_FONTS[o.font] || "inherit");
+    st.setProperty("--aero-ly-scale", String(clamp(Number(o.size) || 1, 0.6, 1.8)));
+    st.setProperty("--aero-ly-align", ["left", "center", "right"].includes(o.align) ? o.align : "left");
+    st.setProperty("--aero-ly-case", o.upper ? "uppercase" : "none");
+    st.setProperty("--aero-ly-glow", LY_GLOW[o.glow] || "0px");
+  }
+
+  function buildLyricsPane() {
+    let o = readLyrics();
+    const pane = el("div", { className: "aero-pane" });
+    const save = () => { write(STORE.lyrics, JSON.stringify(o)); applyLyrics(o); };
+
+    // Sample card that uses the same classes and variables as Spotify's lyrics card.
+    const mock = el("div", { className: "aero-ly-mock" });
+    mock.setAttribute("style", "--lyrics-color-active: #ffffff; --lyrics-color-inactive: rgba(255,190,235,0.9); --lyrics-color-passed: #ffffff; --lyrics-color-background: rgb(94,0,75);");
+    mock.append(el("div", { className: "aero-ly-mock-title", textContent: "Lyrics-Vorschau" }));
+    [["passed", "Das war die Zeile davor"], ["active", "Diese Zeile wird gerade gesungen"], ["", "Hier kommt die nächste Zeile"], ["", "und noch eine danach"]].forEach(([state, text]) => {
+      mock.append(el("div", { className: "aero-ly-line " + state }, [el("div", { className: "lyrics-lyricsContent-text", textContent: text })]));
+    });
+
+    const section = (title, ...children) => [el("h3", { textContent: title }), ...children];
+    const chips = (key, options) => {
+      const grid = el("div", { className: "aero-grid aero-grid-tight" });
+      for (const [value, label, swatch] of options) {
+        const kids = [];
+        if (swatch) { const s = el("span", { className: "aero-swatch" }); s.style.background = swatch; kids.push(s); }
+        kids.push(label);
+        const btn = el("button", { className: "aero-option" + (o[key] === value ? " is-active" : "") }, kids);
+        btn.addEventListener("click", () => {
+          o[key] = value;
+          for (const b of grid.children) b.classList.toggle("is-active", b === btn);
+          save();
+        });
+        grid.append(btn);
+      }
+      return grid;
+    };
+    const slider = (key, min, max, step, fmt) => {
+      const out = el("span", { className: "aero-range-value", textContent: fmt(o[key]) });
+      const input = el("input", { className: "aero-range", type: "range", min, max, step, value: o[key] });
+      input.addEventListener("input", () => { o[key] = Number(input.value); out.textContent = fmt(o[key]); save(); });
+      return el("div", { className: "aero-range-row" }, [input, out]);
+    };
+    const toggles = (items) => {
+      const grid = el("div", { className: "aero-grid aero-grid-wide" });
+      for (const [key, label] of items) {
+        const btn = el("button", { className: "aero-option aero-toggle" + (o[key] ? " is-active" : "") }, [el("span", { className: "aero-dot" }), label]);
+        btn.addEventListener("click", () => { o[key] = !o[key]; btn.classList.toggle("is-active", !!o[key]); save(); });
+        grid.append(btn);
+      }
+      return grid;
+    };
+
+    const reset = el("button", { className: "aero-option aero-reset", textContent: "Alles zurücksetzen" });
+    reset.addEventListener("click", () => {
+      o = { ...LYRICS_DEFAULTS };
+      save();
+      pane.replaceWith(buildLyricsPane());
+    });
+
+    pane.append(
+      mock,
+      el("div", { className: "aero-hint", textContent: "Änderungen wirken sofort, auch auf die echte Lyrics-Karte rechts." }),
+      ...section("Farbe der aktuellen Zeile", chips("color", [
+        ["song", "Songfarbe", "linear-gradient(135deg, #ffb8e8, #5e004b)"],
+        ["accent", "Akzent", "var(--spice-button)"],
+        ["white", "Weiß", "#ffffff"],
+        ["gold", "Gold", "#ffd278"],
+        ["pink", "Rosa", "#ff8cc8"],
+        ["cyan", "Cyan", "#78e1ff"],
+        ["mint", "Mint", "#82ffbe"],
+        ["rainbow", "Regenbogen", "conic-gradient(red, orange, yellow, lime, cyan, blue, magenta, red)"],
+      ])),
+      ...section("Andere Zeilen (Helligkeit)", slider("dim", 0.15, 0.95, 0.05, (v) => `${Math.round(v * 100)} %`)),
+      ...section("Schrift", chips("font", [["spotify", "Spotify"], ["clean", "Klar"], ["serif", "Serif"], ["mono", "Mono"], ["narrow", "Schmal"], ["hand", "Handschrift"]])),
+      ...section("Größe", slider("size", 0.6, 1.8, 0.05, (v) => `${Math.round(v * 100)} %`)),
+      toggles([["bold", "Fett"], ["upper", "GROSSBUCHSTABEN"]]),
+      ...section("Ausrichtung", chips("align", [["left", "Links"], ["center", "Mitte"], ["right", "Rechts"]])),
+      ...section("Leuchten", chips("glow", [["none", "Aus"], ["soft", "Leicht"], ["strong", "Stark"]])),
+      ...section("Karte", chips("card", [["glass", "Glas"], ["clear", "Durchsichtig"], ["dark", "Dunkel"], ["song", "Songfarbe"], ["accent", "Akzent"]])),
+      ...section("Bewegung", chips("motion", [["none", "Aus"], ["float", "Schweben"], ["pulse", "Pulsieren zur Musik"]])),
+      ...section("Wo", toggles([["page", "Auch auf der großen Lyrics-Seite"]])),
+      reset,
+    );
+    return pane;
+  }
+
   function openPicker() {
-    const { root, previews, still } = buildPicker();
-    Spicetify.PopupModal.display({ title: "Aero Themes", content: root, isLarge: true });
-    // Previews start once the modal is in the page and stop when it closes.
-    for (const [canvas, id] of previews) {
-      mountScene(canvas, id, { size: PREVIEW, virtualWidth: PREVIEW.w * 2, fps: 30, still });
+    const themes = buildPicker();
+    const tabBar = el("div", { className: "aero-tabs" });
+    // Both panes stay in the page and are only hidden, so the live previews keep running.
+    const panes = { themes: themes.root, lyrics: el("div", {}, [buildLyricsPane()]) };
+    const body = el("div", { className: "aero-tab-body" }, [panes.themes, panes.lyrics]);
+    const show = (name) => {
+      for (const [key, pane] of Object.entries(panes)) pane.hidden = key !== name;
+      for (const b of tabBar.children) b.classList.toggle("is-active", b.dataset.tab === name);
+      write(STORE.tab, name);
+    };
+    for (const [name, label] of [["themes", "Themes"], ["lyrics", "Lyrics"]]) {
+      const b = el("button", { className: "aero-tab", textContent: label });
+      b.dataset.tab = name;
+      b.addEventListener("click", () => show(name));
+      tabBar.append(b);
+    }
+    const root = el("div", { className: "aero-picker aero-picker-tabs" }, [tabBar, body]);
+    show(read(STORE.tab, "themes") === "lyrics" ? "lyrics" : "themes");
+    Spicetify.PopupModal.display({ title: "Aero", content: root, isLarge: true });
+    // Previews start once the Themes tab is in the page and stop when the modal closes.
+    for (const [canvas, id] of themes.previews) {
+      mountScene(canvas, id, { size: PREVIEW, virtualWidth: PREVIEW.w * 2, fps: 30, still: themes.still });
     }
   }
 
@@ -3427,6 +3574,7 @@
   const storedScheme = read(STORE.scheme, null);
   if (storedScheme) applyScheme(storedScheme);
   applyBackground(read(STORE.background, DEFAULTS.background));
+  applyLyrics(readLyrics());
   addTopbarButton();
   hookPlayer();
 })();

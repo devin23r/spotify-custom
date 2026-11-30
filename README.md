@@ -64,6 +64,20 @@ Christmas & New Year (shown first from mid-November to 6 January):
 
 The play button pulses and the cover glows while music plays; pages fade in when opened; covers zoom slightly on hover.
 
+## Lyrics
+
+The same button has a second tab, **Lyrics**. It changes the lyrics preview card in the right panel and (optionally) the big lyrics page. Every change applies instantly, no reload; a sample card at the top shows the result.
+
+- **Farbe der aktuellen Zeile**: Songfarbe (Spotify's own), Akzent (from the theme), Weiß, Gold, Rosa, Cyan, Mint or an animated Regenbogen
+- **Andere Zeilen**: brightness of the lines that are not being sung
+- **Schrift**: Spotify, Klar, Serif, Mono, Schmal, Handschrift; **Größe** 60–180 %, **Fett**, **GROSSBUCHSTABEN**
+- **Ausrichtung**: left, center, right
+- **Leuchten**: glow around the text
+- **Karte**: Glas (blurred), Durchsichtig, Dunkel, Songfarbe, Akzent
+- **Bewegung**: lines float gently, or pulse while music plays
+- **Auch auf der großen Lyrics-Seite**: applies the look there too and lets the theme background show through
+- **Alles zurücksetzen**
+
 Under **Eigene Kombination** you can mix any color scheme with any background, including **Verlauf** (gradient), **Einfarbig** (plain) and **Eigenes Bild** (paste a direct `https://` image link, then click it).
 
 Animations pause while Spotify is minimized. All choices are saved and survive restarts.
