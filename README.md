@@ -18,7 +18,18 @@ iex "& { $(iwr -useb 'https://raw.githubusercontent.com/devin23r/spotify-custom/
 
 Options: `-Theme <folder>`, `-Scheme <section in color.ini>`, `-NoAdBlock` (themes only), `-SkipSpicetifyInstall`.
 
-Schemes in **Aero**: `Midnight`, `Ember`, `Mint`, `Paper`.
+Schemes in **Aero**: `Midnight`, `Ember`, `Mint`, `Paper`, `Void`.
+
+## Switching themes inside Spotify
+
+Click the palette button (**Themes**) in Spotify's top bar. Pick a color scheme or a background; Spotify reloads with your choice. Backgrounds:
+
+- **Verlauf**: soft gradient in the scheme's accent color
+- **Netzwerk (animiert)**: moving dots connected by lines (best with `Void`)
+- **Eigenes Bild**: paste a direct `https://` image link, then click it
+- **Einfarbig**: plain scheme color
+
+The choice is saved and survives restarts.
 
 ## Uninstall
 

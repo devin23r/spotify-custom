@@ -1,29 +1,44 @@
 /* Aero theme for Spicetify.
-   Background: set --aero-bg-image to url("https://...") (a direct image link, e.g. a raw GitHub file
-   from your repo's Backgrounds/ folder). Leave as none for the gradient. */
+   Scheme and background are picked with the "Themes" button in the top bar (theme.js).
+   --aero-bg-image is set by theme.js when "Eigenes Bild" is chosen. */
 :root {
   --aero-bg-image: none;
-  --aero-bg-blur: 0px;
-  --aero-bg-dim: 0.55;          /* 0 = full image, 1 = fully dark */
+  --aero-bg-gradient:
+    radial-gradient(1200px 800px at 15% 0%, rgba(var(--spice-rgb-button), 0.22), transparent 60%),
+    radial-gradient(1000px 700px at 100% 100%, rgba(var(--spice-rgb-notification), 0.14), transparent 60%);
+  --aero-bg-dim: 0;
   --aero-radius: 10px;
-  --aero-panel-alpha: 0.72;     /* transparency of sidebar / main panels over the background */
+  --aero-panel-alpha: 0.72;
+  --aero-panel-blur: 18px;
 }
 
-/* ---- Background layer ---- */
+html.aero-bg-image  { --aero-bg-gradient: none; --aero-bg-dim: 0.55; }
+html.aero-bg-none   { --aero-bg-gradient: none; }
+html.aero-bg-plexus { --aero-bg-gradient: none; --aero-panel-alpha: 0.35; --aero-panel-blur: 1px; }
+
+/* ---- Background layers: body::before (color/image) under #aero-plexus (canvas) ---- */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: -2;
   background:
     linear-gradient(rgba(0, 0, 0, var(--aero-bg-dim)), rgba(0, 0, 0, var(--aero-bg-dim))),
-    var(--aero-bg-image),
-    radial-gradient(1200px 800px at 15% 0%, rgba(var(--spice-rgb-button), 0.22), transparent 60%),
-    radial-gradient(1000px 700px at 100% 100%, rgba(var(--spice-rgb-notification), 0.14), transparent 60%),
+    var(--aero-bg-image) center / cover no-repeat,
+    var(--aero-bg-gradient),
     var(--spice-main);
-  background-size: cover;
-  background-position: center;
-  filter: blur(var(--aero-bg-blur));
+}
+html.aero-bg-gradient body::before {
+  background: var(--aero-bg-gradient), var(--spice-main);
+}
+
+#aero-plexus {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: -1;
+  pointer-events: none;
 }
 
 body,
@@ -39,7 +54,7 @@ body,
 .Root__now-playing-bar {
   background-color: rgba(var(--spice-rgb-sidebar), var(--aero-panel-alpha)) !important;
   border-radius: var(--aero-radius);
-  backdrop-filter: blur(18px);
+  backdrop-filter: blur(var(--aero-panel-blur));
 }
 
 .Root__main-view .main-view-container,
@@ -67,6 +82,58 @@ body,
   --background-base: var(--spice-button) !important;
   --background-highlight: var(--spice-button-active) !important;
 }
+
+/* ---- Theme picker (popup from the top-bar button) ---- */
+.aero-picker h3 {
+  margin: 14px 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--spice-subtext);
+}
+.aero-picker h3:first-child { margin-top: 0; }
+.aero-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+}
+.aero-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid rgba(var(--spice-rgb-text), 0.12);
+  border-radius: 8px;
+  background: rgba(var(--spice-rgb-text), 0.04);
+  color: var(--spice-text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  text-align: left;
+}
+.aero-option:hover { background: rgba(var(--spice-rgb-text), 0.1); }
+.aero-option.is-active { border-color: var(--spice-button); box-shadow: 0 0 0 1px var(--spice-button) inset; }
+.aero-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  flex: none;
+  border: 1px solid rgba(var(--spice-rgb-text), 0.25);
+}
+.aero-input {
+  width: 100%;
+  margin-top: 10px;
+  padding: 9px 10px;
+  border: 1px solid rgba(var(--spice-rgb-text), 0.18);
+  border-radius: 6px;
+  background: rgba(var(--spice-rgb-text), 0.05);
+  color: var(--spice-text);
+  font: inherit;
+  font-size: 13px;
+  box-sizing: border-box;
+}
+.aero-hint { margin-top: 6px; font-size: 12px; color: var(--spice-subtext); }
 
 /* ---- Scrollbars ---- */
 ::-webkit-scrollbar { width: 10px; }
