@@ -18,7 +18,7 @@ iex "& { $(iwr -useb 'https://raw.githubusercontent.com/devin23r/spotify-custom/
 
 Options: `-Theme <folder>`, `-Scheme <section in color.ini>`, `-NoAdBlock` (themes only), `-SkipSpicetifyInstall`.
 
-Schemes in **Aero**: `Midnight`, `Ember`, `Mint`, `Paper`, `Void`, `Sternennacht`, `Nordlicht`, `Galaxie`, `Synthwave`, `Regennacht`, `Winternacht`, `Waldnacht`, `Tiefsee`, `Matrix`, `Sakura`, `Fluid`, `Warp`, `Bokeh`.
+Schemes in **Aero**: `Midnight`, `Ember`, `Mint`, `Paper`, `Void`, `Sternennacht`, `Nordlicht`, `Galaxie`, `Synthwave`, `Regennacht`, `Winternacht`, `Waldnacht`, `Tiefsee`, `Matrix`, `Sakura`, `Fluid`, `Warp`, `Bokeh`, `Weihnachtsdorf`, `Lichterkette`, `Christbaum`, `Schlittenfahrt`, `Advent`.
 
 ## Switching themes inside Spotify
 
@@ -41,6 +41,16 @@ Click the palette button (**Themes**) in Spotify's top bar. Each theme card show
 | Warp-Flug | Calm flight through a star field |
 | Matrix | Falling glyph columns |
 | Netzwerk | Dots joined by lines, follows the mouse |
+
+Christmas themes (shown first from mid-November to 6 January):
+
+| Theme | Background |
+|---|---|
+| Weihnachtsdorf | Snowy village, warm windows, chimney smoke, town tree with lights |
+| Christbaum | Decorated tree with twinkling lights, glowing star, presents |
+| Lichterkette | Swaying strings of colored bulbs; twinkle, chase and color patterns take turns |
+| Schlittenfahrt | Moonlit hills; now and then a sleigh with reindeer flies past |
+| Adventskranz | Advent wreath; one more candle burns each Advent Sunday (all four outside Advent) |
 
 Under **Eigene Kombination** you can mix any color scheme with any background, including **Verlauf** (gradient), **Einfarbig** (plain) and **Eigenes Bild** (paste a direct `https://` image link, then click it).
 
