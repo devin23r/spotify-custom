@@ -79,6 +79,15 @@ body,
 .Root__globalNav {
   background-color: transparent !important;
 }
+/* Hidden ::before/::after layers: right panel fill, header color glow, row edge fades */
+.Root__right-sidebar aside::before,
+.Root__right-sidebar aside::after,
+.Root__main-view .main-topBar-background::after,
+.Root__main-view .main-entityHeader-backgroundColor::after,
+.Root__main-view [class*="searchCategory-contentArea"]::before,
+.Root__main-view [class*="searchCategory-contentArea"]::after {
+  background: none !important;
+}
 .Root__right-sidebar .main-nowPlayingView-section,
 .Root__right-sidebar section {
   background-color: rgba(var(--spice-rgb-card), 0.35) !important;
