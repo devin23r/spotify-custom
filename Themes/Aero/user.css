@@ -1,0 +1,76 @@
+/* Aero theme for Spicetify.
+   Background: set --aero-bg-image to url("https://...") (a direct image link, e.g. a raw GitHub file
+   from your repo's Backgrounds/ folder). Leave as none for the gradient. */
+:root {
+  --aero-bg-image: none;
+  --aero-bg-blur: 0px;
+  --aero-bg-dim: 0.55;          /* 0 = full image, 1 = fully dark */
+  --aero-radius: 10px;
+  --aero-panel-alpha: 0.72;     /* transparency of sidebar / main panels over the background */
+}
+
+/* ---- Background layer ---- */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(rgba(0, 0, 0, var(--aero-bg-dim)), rgba(0, 0, 0, var(--aero-bg-dim))),
+    var(--aero-bg-image),
+    radial-gradient(1200px 800px at 15% 0%, rgba(var(--spice-rgb-button), 0.22), transparent 60%),
+    radial-gradient(1000px 700px at 100% 100%, rgba(var(--spice-rgb-notification), 0.14), transparent 60%),
+    var(--spice-main);
+  background-size: cover;
+  background-position: center;
+  filter: blur(var(--aero-bg-blur));
+}
+
+body,
+.Root,
+.Root__top-container {
+  background: transparent !important;
+}
+
+/* ---- Panels: translucent so the background shows through ---- */
+.Root__nav-bar,
+.Root__main-view,
+.Root__right-sidebar,
+.Root__now-playing-bar {
+  background-color: rgba(var(--spice-rgb-sidebar), var(--aero-panel-alpha)) !important;
+  border-radius: var(--aero-radius);
+  backdrop-filter: blur(18px);
+}
+
+.Root__main-view .main-view-container,
+.Root__main-view .os-host,
+.main-entityHeader-backgroundColor,
+.main-actionBarBackground-background,
+.main-topBar-background {
+  background: transparent !important;
+}
+
+/* ---- Cards ---- */
+.main-card-card {
+  background-color: rgba(var(--spice-rgb-card), 0.6) !important;
+  border-radius: var(--aero-radius);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+.main-card-card:hover {
+  background-color: rgba(var(--spice-rgb-card), 0.95) !important;
+  transform: translateY(-2px);
+}
+
+/* ---- Accent ---- */
+.main-playButton-PlayButton,
+.encore-bright-accent-set {
+  --background-base: var(--spice-button) !important;
+  --background-highlight: var(--spice-button-active) !important;
+}
+
+/* ---- Scrollbars ---- */
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-thumb {
+  background: rgba(var(--spice-rgb-subtext), 0.35);
+  border-radius: 10px;
+}
