@@ -12,9 +12,9 @@
 
 html.aero-bg-image  { --aero-bg-gradient: none; --aero-bg-dim: 0.55; }
 html.aero-bg-none   { --aero-bg-gradient: none; }
-html.aero-bg-plexus { --aero-bg-gradient: none; }
+html.aero-scene     { --aero-bg-gradient: none; }
 
-/* ---- Background layers: body::before (color/image) under #aero-plexus (canvas) ---- */
+/* ---- Background layers: body::before (color/image) under #aero-scene (animated canvas, theme.js) ---- */
 body::before {
   content: "";
   position: fixed;
@@ -30,7 +30,7 @@ html.aero-bg-gradient body::before {
   background: var(--aero-bg-gradient), var(--spice-main);
 }
 
-#aero-plexus {
+#aero-scene {
   position: fixed;
   inset: 0;
   width: 100vw;
@@ -97,6 +97,14 @@ body,
 }
 .Root__globalNav input.main-topBar-searchBar {
   background-color: rgba(var(--spice-rgb-card), 0.6) !important;
+}
+
+/* Animated scenes: a soft shadow keeps text readable on bright spots (sun, moon, aurora). */
+html.aero-scene-opaque .Root__nav-bar,
+html.aero-scene-opaque .Root__main-view,
+html.aero-scene-opaque .Root__right-sidebar,
+html.aero-scene-opaque .Root__now-playing-bar {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
 }
 
 /* ---- Cards ---- */
@@ -168,6 +176,50 @@ body,
   box-sizing: border-box;
 }
 .aero-hint { margin-top: 6px; font-size: 12px; color: var(--spice-subtext); }
+
+/* Theme cards with live previews */
+.aero-themes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 10px;
+}
+.aero-theme {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 6px 8px;
+  border: 1px solid rgba(var(--spice-rgb-text), 0.1);
+  border-radius: 10px;
+  background: rgba(var(--spice-rgb-text), 0.04);
+  color: var(--spice-text);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.aero-theme:hover {
+  transform: translateY(-2px);
+  background: rgba(var(--spice-rgb-text), 0.09);
+  border-color: rgba(var(--spice-rgb-text), 0.25);
+}
+.aero-theme.is-active { border-color: var(--spice-button); box-shadow: 0 0 0 1px var(--spice-button) inset; }
+.aero-preview {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 6px;
+  background: var(--spice-main);
+}
+.aero-theme-name { font-size: 13px; font-weight: 600; padding: 0 2px; }
+.aero-advanced { margin-top: 16px; }
+.aero-advanced > summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--spice-subtext);
+}
 
 /* ---- Scrollbars ---- */
 ::-webkit-scrollbar { width: 10px; }

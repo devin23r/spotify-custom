@@ -18,16 +18,33 @@ iex "& { $(iwr -useb 'https://raw.githubusercontent.com/devin23r/spotify-custom/
 
 Options: `-Theme <folder>`, `-Scheme <section in color.ini>`, `-NoAdBlock` (themes only), `-SkipSpicetifyInstall`.
 
-Schemes in **Aero**: `Midnight`, `Ember`, `Mint`, `Paper`, `Void`.
+Schemes in **Aero**: `Midnight`, `Ember`, `Mint`, `Paper`, `Void`, `Sternennacht`, `Nordlicht`, `Galaxie`, `Synthwave`, `Regennacht`, `Winternacht`, `Waldnacht`, `Tiefsee`, `Matrix`, `Sakura`, `Fluid`, `Warp`, `Bokeh`.
 
 ## Switching themes inside Spotify
 
-Click the palette button (**Themes**) in Spotify's top bar. Pick a color scheme or a background; Spotify reloads with your choice. Backgrounds:
+Click the palette button (**Themes**) in Spotify's top bar. Each theme card shows a live preview; click one and Spotify reloads with it. A theme is an animated background plus a matching color scheme:
 
-- **Verlauf**: soft gradient in the scheme's accent color
-- **Netzwerk (animiert)**: moving dots connected by lines (best with `Void`)
-- **Eigenes Bild**: paste a direct `https://` image link, then click it
-- **Einfarbig**: plain scheme color
+| Theme | Background |
+|---|---|
+| Sternennacht | Milky Way, twinkling stars, shooting stars over mountains |
+| Nordlicht | Moving aurora curtains over a fir forest |
+| Galaxie | Slowly turning nebula with bright stars |
+| Winternacht | Snowfall in moonlight, snowy hills |
+| Regennacht | Rain in front of a city at night, distant lightning |
+| Glühwürmchen | Misty forest with blinking fireflies |
+| Tiefsee | Light shafts, jellyfish, rising bubbles |
+| Synthwave | Striped retro sun, neon mountains, moving grid |
+| Sakura | Cherry branches at dusk, tumbling petals |
+| Glut | Rising sparks over a glowing fire bed |
+| Bokeh | Soft out-of-focus lights |
+| Flüssig | Slowly flowing color clouds |
+| Warp-Flug | Calm flight through a star field |
+| Matrix | Falling glyph columns |
+| Netzwerk | Dots joined by lines, follows the mouse |
+
+Under **Eigene Kombination** you can mix any color scheme with any background, including **Verlauf** (gradient), **Einfarbig** (plain) and **Eigenes Bild** (paste a direct `https://` image link, then click it).
+
+**Bewegung → Standbild** freezes the background into a single picture, for slower PCs. Animations pause while Spotify is minimized.
 
 The choice is saved and survives restarts.
 
