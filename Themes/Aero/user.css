@@ -8,13 +8,11 @@
     radial-gradient(1000px 700px at 100% 100%, rgba(var(--spice-rgb-notification), 0.14), transparent 60%);
   --aero-bg-dim: 0;
   --aero-radius: 10px;
-  --aero-panel-alpha: 0.72;
-  --aero-panel-blur: 18px;
 }
 
 html.aero-bg-image  { --aero-bg-gradient: none; --aero-bg-dim: 0.55; }
 html.aero-bg-none   { --aero-bg-gradient: none; }
-html.aero-bg-plexus { --aero-bg-gradient: none; --aero-panel-alpha: 0.35; --aero-panel-blur: 1px; }
+html.aero-bg-plexus { --aero-bg-gradient: none; }
 
 /* ---- Background layers: body::before (color/image) under #aero-plexus (canvas) ---- */
 body::before {
@@ -47,21 +45,28 @@ body,
   background: transparent !important;
 }
 
-/* ---- Panels: translucent so the background shows through ---- */
+/* ---- Panels: fully clear, the background runs through the whole window ---- */
 .Root__nav-bar,
 .Root__main-view,
 .Root__right-sidebar,
 .Root__now-playing-bar {
-  background-color: rgba(var(--spice-rgb-sidebar), var(--aero-panel-alpha)) !important;
-  border-radius: var(--aero-radius);
-  backdrop-filter: blur(var(--aero-panel-blur));
+  background-color: transparent !important;
+  backdrop-filter: none !important;
 }
 
+/* Page layers in the middle (home header, playlist/album/artist body, color fades, scroll overlay) */
 .Root__main-view .main-view-container,
+.Root__main-view .main-view-container__scroll-node-child,
 .Root__main-view .os-host,
-.main-entityHeader-backgroundColor,
-.main-actionBarBackground-background,
-.main-topBar-background {
+.Root__main-view .contentSpacing,
+.Root__main-view .main-home-homeHeader,
+.Root__main-view .main-entityHeader-backgroundColor,
+.Root__main-view .main-entityHeader-overlay,
+.Root__main-view [class*="actionBarBackground-background"],
+.Root__main-view [class*="playlistContent"],
+.Root__main-view div:has(> .main-actionBar-ActionBarContainer),
+.Root__main-view .main-topBar-background,
+.Root__main-view .main-topBar-overlay {
   background: transparent !important;
 }
 
@@ -76,7 +81,7 @@ body,
 }
 .Root__right-sidebar .main-nowPlayingView-section,
 .Root__right-sidebar section {
-  background-color: rgba(var(--spice-rgb-card), 0.45) !important;
+  background-color: rgba(var(--spice-rgb-card), 0.35) !important;
 }
 .Root__right-sidebar .main-nowPlayingView-section div {
   background-color: transparent !important;
