@@ -108,7 +108,7 @@ if (-not $NoAdBlock) {
 
     Write-Step 'Applying ad blocking (SpotX)'
     $spaBefore = if (Test-Path $xpuiSpa) { (Get-Item $xpuiSpa).LastWriteTimeUtc } else { [datetime]::MinValue }
-    $code = Invoke-ScriptFile $SpotXUrl 'spotx' @('-new_theme', '-confirm_spoti_recomended_over', '-block_update_on', '-no_pause')
+    $code = Invoke-ScriptFile $SpotXUrl 'spotx' @('-new_theme', '-confirm_spoti_recomended_over', '-block_update_on', '-defender_exclusions_off', '-no_pause')
     Stop-Spotify
     # SpotX exits with 0 even on its own errors, so check that it actually patched xpui.spa.
     $patched = (Test-Path $xpuiSpa) -and -not (Test-Path $xpuiJs) -and
