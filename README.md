@@ -18,19 +18,21 @@ iex "& { $(iwr -useb 'https://raw.githubusercontent.com/devin23r/spotify-custom/
 
 Options: `-Theme <folder>`, `-Scheme <section in color.ini>`, `-NoAdBlock` (themes only), `-SkipSpicetifyInstall`.
 
-Schemes in **Aero**: `Midnight`, `Ember`, `Mint`, `Paper`, `Void`, `Sternennacht`, `Nordlicht`, `Galaxie`, `Synthwave`, `Regennacht`, `Winternacht`, `Waldnacht`, `Tiefsee`, `Matrix`, `Sakura`, `Fluid`, `Warp`, `Bokeh`, `Weihnachtsdorf`, `Lichterkette`, `Christbaum`, `Schlittenfahrt`, `Advent`.
+Schemes in **Aero**: `Midnight`, `Ember`, `Mint`, `Paper`, `Void`, `Sternennacht`, `Nordlicht`, `Galaxie`, `Synthwave`, `Regennacht`, `Winternacht`, `Waldnacht`, `Tiefsee`, `Matrix`, `Sakura`, `Fluid`, `Warp`, `Bokeh`, `Weihnachtsdorf`, `Lichterkette`, `Christbaum`, `Schlittenfahrt`, `Feuerwerk`, `Mondsee`, `Herbst`, `Advent`.
 
 ## Switching themes inside Spotify
 
-Click the palette button (**Themes**) in Spotify's top bar. Each theme card shows a live preview; click one and Spotify reloads with it. A theme is an animated background plus a matching color scheme:
+Click the palette button (**Themes**) in Spotify's top bar. Each theme card shows a live preview; click one and Spotify reloads with it. A theme is an animated background plus a matching color scheme.
 
 | Theme | Background |
 |---|---|
 | Sternennacht | Milky Way, twinkling stars, shooting stars over mountains |
 | Nordlicht | Moving aurora curtains over a fir forest |
 | Galaxie | Slowly turning nebula with bright stars |
+| Mondsee | Calm lake at night: moon glitter path, rippling reflection, mist |
 | Winternacht | Snowfall in moonlight, snowy hills |
 | Regennacht | Rain in front of a city at night, distant lightning |
+| Herbstwald | Golden-hour forest, light shafts, tumbling leaves, gusts of wind |
 | Glühwürmchen | Misty forest with blinking fireflies |
 | Tiefsee | Light shafts, jellyfish, rising bubbles |
 | Synthwave | Striped retro sun, neon mountains, moving grid |
@@ -42,21 +44,29 @@ Click the palette button (**Themes**) in Spotify's top bar. Each theme card show
 | Matrix | Falling glyph columns |
 | Netzwerk | Dots joined by lines, follows the mouse |
 
-Christmas themes (shown first from mid-November to 6 January):
+Christmas & New Year (shown first from mid-November to 6 January):
 
 | Theme | Background |
 |---|---|
-| Weihnachtsdorf | Snowy village, warm windows, chimney smoke, town tree with lights |
-| Christbaum | Decorated tree with twinkling lights, glowing star, presents |
-| Lichterkette | Swaying strings of colored bulbs; twinkle, chase and color patterns take turns |
-| Schlittenfahrt | Moonlit hills; now and then a sleigh with reindeer flies past |
-| Adventskranz | Advent wreath; one more candle burns each Advent Sunday (all four outside Advent) |
+| Heiligabend | Moonlit valley with a village and church, chimney smoke, snowy firs, a fir with lights, glittering snow |
+| Tannenzweige | Close-up fir branches framing the window, swaying glass baubles, warm lights, bokeh |
+| Lichterkette | Fairy lights draped along the top and hanging at the sides, light waves and sparkles |
+| Schlittenfahrt | Big moon, snowy forest, a cabin with smoke; a sleigh with reindeer flies by with a golden trail |
+| Kerzenschein | Advent candles with layered flickering flames; one more burns each Advent Sunday (all four outside Advent) |
+| Feuerwerk | New Year's fireworks over a city: peony, chrysanthemum, willow, ring and crackle bursts |
+
+**Extras** (in the picker):
+
+- **Animiert**: off = a still picture, for slower PCs (also the default when Windows is set to reduce motion).
+- **Tiefe mit der Maus**: the background shifts a little with the mouse; the Christmas scenes move their layers at different depths.
+- **Funken am Mauszeiger**: a short sparkle trail behind the cursor in the accent color.
+- **Reagiert auf Musik**: the scene slows down while music is paused, and every new song triggers something (shooting stars, the sleigh, a firework finale, a light wave, a gust of wind …).
+
+The play button pulses and the cover glows while music plays; pages fade in when opened; covers zoom slightly on hover.
 
 Under **Eigene Kombination** you can mix any color scheme with any background, including **Verlauf** (gradient), **Einfarbig** (plain) and **Eigenes Bild** (paste a direct `https://` image link, then click it).
 
-**Bewegung → Standbild** freezes the background into a single picture, for slower PCs. Animations pause while Spotify is minimized.
-
-The choice is saved and survives restarts.
+Animations pause while Spotify is minimized. All choices are saved and survive restarts.
 
 ## Uninstall
 

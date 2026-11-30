@@ -8,6 +8,9 @@
     background: "aero:background",
     imageUrl: "aero:imageUrl",
     motion: "aero:motion",
+    parallax: "aero:parallax",
+    trail: "aero:trail",
+    react: "aero:react",
   };
 
   // Keep in sync with color.ini (color.ini is the fallback before this script runs).
@@ -34,6 +37,9 @@
     Lichterkette:   { text: "FFF6E8", subtext: "BFAE9A", main: "0E0B10", sidebar: "0B090D", player: "0B090D", card: "1E1820", shadow: "000000", "selected-row": "F5E3C8", button: "FFB84D", "button-active": "FFCC7A", "button-disabled": "463B3A", "tab-active": "251D24", notification: "FFB84D", "notification-error": "FF5050", misc: "352A30" },
     Christbaum:     { text: "F2FFF3", subtext: "A6BFA9", main: "06120B", sidebar: "050E09", player: "050E09", card: "112619", shadow: "000000", "selected-row": "D8F0DB", button: "E8344E", "button-active": "FF5C72", "button-disabled": "2F4535", "tab-active": "14301F", notification: "F4C542", "notification-error": "FF5C5C", misc: "1F3A28" },
     Schlittenfahrt: { text: "EEF4FF", subtext: "9DAAC4", main: "08101F", sidebar: "060C18", player: "060C18", card: "141E35", shadow: "000000", "selected-row": "D6E0F5", button: "E84A5F", "button-active": "FF7084", "button-disabled": "384560", "tab-active": "18233D", notification: "E84A5F", "notification-error": "FF5C6C", misc: "26324F" },
+    Feuerwerk:      { text: "F5F3FF", subtext: "A8A6C8", main: "05060F", sidebar: "04050C", player: "04050C", card: "12142A", shadow: "000000", "selected-row": "DEDCF5", button: "FFC94D", "button-active": "FFD97E", "button-disabled": "393B58", "tab-active": "171A35", notification: "FFC94D", "notification-error": "FF5C6C", misc: "25284A" },
+    Mondsee:        { text: "E8EEFF", subtext: "98A4C2", main: "050A18", sidebar: "040814", player: "040814", card: "101A33", shadow: "000000", "selected-row": "D2DCF5", button: "9CC4FF", "button-active": "BFD8FF", "button-disabled": "333E5A", "tab-active": "15203D", notification: "9CC4FF", "notification-error": "FF6B7F", misc: "222E50" },
+    Herbst:         { text: "FFF1E6", subtext: "C9AE98", main: "140A06", sidebar: "100805", player: "100805", card: "26160E", shadow: "000000", "selected-row": "F5DCC6", button: "FF8A3D", "button-active": "FFA866", "button-disabled": "4A3428", "tab-active": "2C1A10", notification: "FF8A3D", "notification-error": "FF5050", misc: "3D2618" },
     Advent:         { text: "FFF1E0", subtext: "C4A98A", main: "120B07", sidebar: "0E0805", player: "0E0805", card: "231710", shadow: "000000", "selected-row": "F5DEC2", button: "FFA94D", "button-active": "FFC27F", "button-disabled": "4A3A2C", "tab-active": "2A1B12", notification: "FFA94D", "notification-error": "FF5454", misc: "3A281C" },
   };
 
@@ -129,14 +135,15 @@
     const k = f - i;
     return p[i] * (1 - k) + p[Math.min(i + 1, p.length - 1)] * k;
   };
-  function fillRidge(g, w, h, p, base, amp, fill, shape) {
+  // Filled ridge from x0 to x1 (defaults: the visible width plus 2px).
+  function fillRidge(g, w, h, p, base, amp, fill, shape, x0 = -2, x1 = w + 2) {
     g.beginPath();
-    g.moveTo(-2, h + 2);
+    g.moveTo(x0, h + 60);
     for (let i = 0; i < p.length; i++) {
       const u = i / (p.length - 1);
-      g.lineTo(u * (w + 4) - 2, base - amp * p[i] * (shape ? shape(u) : 1));
+      g.lineTo(x0 + u * (x1 - x0), base - amp * p[i] * (shape ? shape(u) : 1));
     }
-    g.lineTo(w + 2, h + 2);
+    g.lineTo(x1, h + 60);
     g.closePath();
     g.fillStyle = fill;
     g.fill();
@@ -199,6 +206,49 @@
       ctx.fillRect(s.x - s.r / 2, s.y - s.r / 2, s.r, s.r);
     }
     ctx.globalAlpha = 1;
+  }
+
+  // Shooting stars: spawnMeteor adds one (optionally delayed by `delay` frames), drawMeteors moves and draws them.
+  function spawnMeteor(env, list, delay = 0) {
+    const { w, h, S } = env;
+    const k = Math.max(S, 0.6);
+    const dir = Math.random() < 0.5 ? -1 : 1;
+    const sp = rnd(9, 15) * k;
+    const ang = rnd(0.35, 0.7);
+    list.push({ x: rnd(w * 0.15, w * 0.85), y: rnd(0, h * 0.35), vx: Math.cos(ang) * sp * dir, vy: Math.sin(ang) * sp, life: -delay, max: rnd(35, 60), len: rnd(110, 220) * k });
+  }
+  function drawMeteors(ctx, env, list, dt, ox = 0, oy = 0) {
+    const k = Math.max(env.S, 0.6);
+    ctx.globalCompositeOperation = "lighter";
+    ctx.lineCap = "round";
+    for (let i = list.length - 1; i >= 0; i--) {
+      const m = list[i];
+      m.life += dt;
+      if (m.life < 0) continue;
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+      if (m.life > m.max) { list.splice(i, 1); continue; }
+      const a = Math.sin((m.life / m.max) * Math.PI);
+      const v = Math.hypot(m.vx, m.vy);
+      const L = m.len * Math.min(1, m.life / 12);
+      const x = m.x + ox, y = m.y + oy;
+      const tx = x - (m.vx / v) * L, ty = y - (m.vy / v) * L;
+      const gr = ctx.createLinearGradient(x, y, tx, ty);
+      gr.addColorStop(0, `rgba(255,255,255,${a})`);
+      gr.addColorStop(0.3, `rgba(190,210,255,${a * 0.45})`);
+      gr.addColorStop(1, "rgba(150,180,255,0)");
+      ctx.strokeStyle = gr;
+      ctx.lineWidth = 1.6 * Math.max(k, 0.7);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+      ctx.globalAlpha = a;
+      const R = 7 * k;
+      ctx.drawImage(STAR_GLOW, x - R, y - R, R * 2, R * 2);
+      ctx.globalAlpha = 1;
+    }
+    ctx.globalCompositeOperation = "source-over";
   }
 
   // Snowfall shared by the winter scenes: three depths, sway, slowly changing wind.
@@ -307,47 +357,19 @@
           nextMeteor = 2;
         },
         draw(dt, t) {
-          const { w, h, S } = env;
+          const { w, h } = env;
           ctx.drawImage(sky.c, 0, 0, w, h);
           drawStars(ctx, stars, t);
-
           if (t > nextMeteor) {
             nextMeteor = t + rnd(3.5, 9);
-            const dir = Math.random() < 0.5 ? -1 : 1;
-            const sp = rnd(9, 15) * Math.max(S, 0.6);
-            const ang = rnd(0.35, 0.7);
-            meteors.push({ x: rnd(w * 0.15, w * 0.85), y: rnd(0, h * 0.35), vx: Math.cos(ang) * sp * dir, vy: Math.sin(ang) * sp, life: 0, max: rnd(35, 60), len: rnd(110, 220) * Math.max(S, 0.6) });
+            spawnMeteor(env, meteors);
           }
-          ctx.globalCompositeOperation = "lighter";
-          ctx.lineCap = "round";
-          for (let i = meteors.length - 1; i >= 0; i--) {
-            const m = meteors[i];
-            m.life += dt;
-            m.x += m.vx * dt;
-            m.y += m.vy * dt;
-            if (m.life > m.max) { meteors.splice(i, 1); continue; }
-            const p = m.life / m.max;
-            const a = Math.sin(p * Math.PI);
-            const v = Math.hypot(m.vx, m.vy);
-            const L = m.len * Math.min(1, m.life / 12);
-            const tx = m.x - (m.vx / v) * L, ty = m.y - (m.vy / v) * L;
-            const gr = ctx.createLinearGradient(m.x, m.y, tx, ty);
-            gr.addColorStop(0, `rgba(255,255,255,${a})`);
-            gr.addColorStop(0.3, `rgba(190,210,255,${a * 0.45})`);
-            gr.addColorStop(1, "rgba(150,180,255,0)");
-            ctx.strokeStyle = gr;
-            ctx.lineWidth = 1.6 * Math.max(S, 0.7);
-            ctx.beginPath();
-            ctx.moveTo(m.x, m.y);
-            ctx.lineTo(tx, ty);
-            ctx.stroke();
-            ctx.globalAlpha = a;
-            const R = 7 * Math.max(S, 0.6);
-            ctx.drawImage(STAR_GLOW, m.x - R, m.y - R, R * 2, R * 2);
-            ctx.globalAlpha = 1;
-          }
-          ctx.globalCompositeOperation = "source-over";
+          drawMeteors(ctx, env, meteors, dt);
           ctx.drawImage(land.c, 0, 0, w, h);
+        },
+        // New song: a small shower of shooting stars.
+        event() {
+          for (let i = 0; i < 4; i++) spawnMeteor(env, meteors, i * 9);
         },
       };
     },
@@ -358,7 +380,7 @@
     label: "Nordlicht",
     dim: 0.05,
     create(ctx, env) {
-      let sky, land, low, stars, ribbons;
+      let sky, land, low, stars, ribbons, flareAt = -100;
       const strip = (stops) => {
         const c = document.createElement("canvas");
         c.width = 2;
@@ -415,6 +437,7 @@
           g.clearRect(0, 0, w, h);
           g.globalCompositeOperation = "lighter";
           const step = Math.max(3, w / 320);
+          const flare = 1 + 0.9 * Math.exp(-(t - flareAt) * 0.7);
           for (const r of ribbons) {
             for (let x = -step; x < w + step; x += step) {
               const u = x / w;
@@ -422,7 +445,7 @@
               const glow = 0.3 + 0.7 * Math.pow(0.5 + 0.5 * Math.sin(u * r.f3 * TAU + t * r.s3 + r.p * 2), 2);
               const rays = 0.7 + 0.3 * Math.sin(x * 0.11 + t * 0.6 + r.p) * Math.sin(x * 0.037 - t * 0.4);
               const hh = r.len * (0.6 + 0.4 * Math.sin(u * r.f2 * 5 + t * r.s1 * 3));
-              g.globalAlpha = clamp(glow * rays * r.a, 0, 1);
+              g.globalAlpha = clamp(glow * rays * r.a * flare, 0, 1);
               g.drawImage(STRIPS[r.c], x, y - hh, step + 1, hh);
             }
           }
@@ -432,6 +455,7 @@
           ctx.globalCompositeOperation = "source-over";
           ctx.drawImage(land.c, 0, 0, w, h);
         },
+        event(name, t) { flareAt = t; },
       };
     },
   };
@@ -625,7 +649,7 @@
     label: "Regennacht",
     dim: 0.04,
     create(ctx, env) {
-      let bg, layers, flashAt, nextFlash;
+      let bg, layers, flashAt, nextFlash, lastT = 0;
       return {
         resize() {
           const { w, h, S } = env;
@@ -692,6 +716,7 @@
             ctx.stroke();
           }
           if (t > nextFlash) { flashAt = t; nextFlash = t + rnd(18, 45); }
+          lastT = t;
           const f = t - flashAt;
           if (f < 0.8) {
             const a = 0.11 * Math.exp(-f * 14) + (f > 0.17 ? 0.08 * Math.exp(-(f - 0.17) * 9) : 0);
@@ -699,6 +724,7 @@
             ctx.fillRect(0, 0, w, h);
           }
         },
+        event() { nextFlash = lastT; },
       };
     },
   };
@@ -1159,6 +1185,9 @@
           ctx.globalAlpha = 1;
           ctx.globalCompositeOperation = "source-over";
         },
+        event() {
+          for (let i = 0; i < sparks.length; i += 4) { spawn(sparks[i], false); sparks[i].vy *= 2.2; }
+        },
       };
     },
   };
@@ -1168,7 +1197,7 @@
     label: "Warp-Flug",
     dim: 0,
     create(ctx, env) {
-      let stars, bg;
+      let stars, bg, boostAt = -100, lastT = 0;
       const reset = (s, any) => {
         s.x = rnd(-1, 1);
         s.y = rnd(-1, 1);
@@ -1186,11 +1215,12 @@
           radial(g, w / 2, h / 2, Math.max(w, h) * 0.15, "150,120,255", 0.1);
           stars = Array.from({ length: clamp(Math.round((w * h) / 2600), 120, 700) }, () => reset({}, true));
         },
-        draw(dt) {
+        draw(dt, t) {
           const { w, h, S } = env;
+          lastT = t;
           ctx.drawImage(bg.c, 0, 0, w, h);
           const cx = w / 2, cy = h / 2, f = Math.max(w, h) * 0.5;
-          const sp = 0.0022 * dt;
+          const sp = 0.0022 * dt * (1 + 5 * Math.exp(-Math.max(0, t - boostAt) * 1.2));
           const buckets = [[], [], [], [], []];
           for (const s of stars) {
             const z0 = s.z;
@@ -1214,6 +1244,7 @@
             ctx.stroke();
           });
         },
+        event() { boostAt = lastT; },
       };
     },
   };
@@ -1261,804 +1292,1668 @@
   };
 
   // =====================================================================
-  //  Christmas scenes
+  //  Christmas & New Year scenes (and helpers they share)
   // =====================================================================
-  const BULB_COLORS = ["255,70,70", "60,230,110", "255,200,70", "80,150,255", "255,120,200"];
-  const BULB_GLOW = BULB_COLORS.map((c) => glowSprite(c, [[0, 1], [0.2, 0.6], [0.5, 0.2], [1, 0]]));
   const WARM_GLOW = glowSprite("255,180,90", [[0, 0.8], [0.3, 0.3], [1, 0]]);
   const GOLD_GLOW = glowSprite("255,205,100", [[0, 1], [0.12, 0.6], [0.4, 0.15], [1, 0]]);
 
-  // ---- Weihnachtsdorf: snowy village, lit windows, chimney smoke, tree with lights ----
-  SCENES.village = {
-    label: "Weihnachtsdorf",
-    dim: 0.05,
-    create(ctx, env) {
-      let bg, flakes, chimneys, puffs, lights, star;
-      const SMOKE = glowSprite("190,200,220", [[0, 0.5], [0.5, 0.2], [1, 0]]);
-      function house(g, x, base, bw, bh, k) {
-        const roofH = bw * rnd(0.38, 0.55);
-        const over = bw * 0.08;
-        g.fillStyle = pick(["#1d1620", "#1a1a26", "#221820", "#1b1b22"]);
-        g.fillRect(x, base - bh, bw, bh + 6 * k);
-        g.fillStyle = "#110d15";
-        g.beginPath();
-        g.moveTo(x - over, base - bh);
-        g.lineTo(x + bw / 2, base - bh - roofH);
-        g.lineTo(x + bw + over, base - bh);
-        g.closePath();
-        g.fill();
-        let chim = null;
-        if (Math.random() < 0.75) {
-          const cw = bw * 0.11;
-          const cx = x + bw * rnd(0.6, 0.74);
-          const top = base - bh - roofH * 0.9;
-          g.fillStyle = "#16101a";
-          g.fillRect(cx, top, cw, roofH * 0.7);
-          g.fillStyle = "#dfe8f6";
-          g.fillRect(cx - 1.5 * k, top - 2.5 * k, cw + 3 * k, 3.5 * k);
-          chim = { x: cx + cw / 2, y: top - 3 * k, next: rnd(0, 20) };
-        }
-        // Snow on the roof edges.
-        g.strokeStyle = "#e3ebf8";
-        g.lineWidth = 5 * k;
-        g.lineJoin = g.lineCap = "round";
-        g.beginPath();
-        g.moveTo(x - over, base - bh + 1);
-        g.lineTo(x + bw / 2, base - bh - roofH);
-        g.lineTo(x + bw + over, base - bh + 1);
-        g.stroke();
-        // Warm windows with a glow and a cross frame.
-        const cols = Math.max(1, Math.floor(bw / (28 * k)));
-        const rows = Math.max(1, Math.floor(bh / (32 * k)));
-        const ww = 10 * k, wh = 12 * k;
-        for (let r = 0; r < rows; r++) {
-          for (let c = 0; c < cols; c++) {
-            if (Math.random() > 0.72) continue;
-            const wx = x + (c + 0.5) * (bw / cols) - ww / 2;
-            const wy = base - bh + (r + 0.5) * (bh / rows) - wh / 2;
-            g.globalCompositeOperation = "lighter";
-            g.globalAlpha = 0.45;
-            g.drawImage(WARM_GLOW, wx - ww * 2, wy - wh * 1.7, ww * 5, wh * 4.4);
-            g.globalAlpha = 1;
-            g.globalCompositeOperation = "source-over";
-            g.fillStyle = pick(["#ffd27a", "#ffc45e", "#ffdf9e"]);
-            g.fillRect(wx, wy, ww, wh);
-            g.fillStyle = "rgba(60,30,10,0.65)";
-            g.fillRect(wx + ww / 2 - 0.7 * k, wy, 1.4 * k, wh);
-            g.fillRect(wx, wy + wh / 2 - 0.7 * k, ww, 1.4 * k);
+  // Offscreen layer with a margin so it can follow the mouse (parallax) without showing its edges.
+  function parLayer(env, m) {
+    const l = env.layer(env.w + 2 * m, env.h + 2 * m);
+    l.g.translate(m, m);
+    l.m = m;
+    return l;
+  }
+  // Pixel offset of something at depth 0 (far, still) .. 1 (near, moves most).
+  const parOff = (env, depth, m) => [-env.par.x * m * depth, -env.par.y * m * depth * 0.6];
+  function drawPar(ctx, env, l, depth) {
+    const [ox, oy] = parOff(env, depth, l.m);
+    ctx.drawImage(l.c, -l.m + ox, -l.m + oy, env.w + 2 * l.m, env.h + 2 * l.m);
+  }
+
+  // Four-point light glint (lens star).
+  function glintSprite(rgb, size = 64) {
+    const c = glowSprite(rgb, [[0, 1], [0.08, 0.7], [0.25, 0.15], [1, 0]], size);
+    const g = c.getContext("2d");
+    const r = size / 2;
+    g.globalCompositeOperation = "lighter";
+    for (const horizontal of [true, false]) {
+      const gr = horizontal ? g.createLinearGradient(0, r, size, r) : g.createLinearGradient(r, 0, r, size);
+      gr.addColorStop(0, `rgba(${rgb},0)`);
+      gr.addColorStop(0.5, `rgba(${rgb},0.95)`);
+      gr.addColorStop(1, `rgba(${rgb},0)`);
+      g.fillStyle = gr;
+      if (horizontal) g.fillRect(0, r - size / 64, size, size / 32);
+      else g.fillRect(r - size / 64, 0, size / 32, size);
+    }
+    return c;
+  }
+
+  // Out-of-focus light discs that drift and breathe.
+  function bokehDisc(rgb, soft) {
+    return glowSprite(rgb, soft ? [[0, 0.7], [0.5, 0.35], [1, 0]] : [[0, 0.5], [0.75, 0.62], [0.9, 0.9], [0.97, 0.3], [1, 0]], 128);
+  }
+  function makeBokehField(env, n, colors, r0, r1, area) {
+    const k = Math.max(env.S, 0.6);
+    const box = area || [0, 0, env.w, env.h];
+    return {
+      spr: colors.map((c) => [bokehDisc(c, false), bokehDisc(c, true)]),
+      items: Array.from({ length: n }, () => ({
+        x: rnd(box[0], box[2]), y: rnd(box[1], box[3]), r: rnd(r0, r1) * k, c: (Math.random() * colors.length) | 0,
+        soft: Math.random() < 0.4, a: rnd(0.05, 0.18), vx: rnd(-0.1, 0.1), vy: rnd(-0.12, -0.02), sp: rnd(0.3, 0.9), ph: rnd(TAU),
+      })),
+    };
+  }
+  function drawBokehField(ctx, env, f, dt, t, ox = 0, oy = 0, gain = 1) {
+    const { w, h } = env;
+    ctx.globalCompositeOperation = "lighter";
+    for (const l of f.items) {
+      l.x += l.vx * dt;
+      l.y += l.vy * dt;
+      if (l.y < -l.r) { l.y = h + l.r; l.x = rnd(w); }
+      if (l.x < -l.r) l.x = w + l.r; else if (l.x > w + l.r) l.x = -l.r;
+      ctx.globalAlpha = clamp(l.a * gain * (0.7 + 0.3 * Math.sin(t * l.sp + l.ph)), 0, 1);
+      ctx.drawImage(f.spr[l.c][l.soft ? 1 : 0], l.x - l.r + ox, l.y - l.r + oy, l.r * 2, l.r * 2);
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+  }
+
+  // Detailed moon: halo, 22° ring, maria, craters, darker edge.
+  function drawMoon(g, mx, my, mr, halo = 1) {
+    radial(g, mx, my, mr * 10, "120,150,230", 0.08 * halo);
+    radial(g, mx, my, mr * 4, "190,210,255", 0.16 * halo);
+    radial(g, mx, my, mr * 1.8, "230,238,255", 0.3 * halo);
+    g.strokeStyle = `rgba(200,215,255,${0.045 * halo})`;
+    g.lineWidth = mr * 0.5;
+    g.beginPath();
+    g.arc(mx, my, mr * 5.5, 0, TAU);
+    g.stroke();
+    const mg = g.createRadialGradient(mx - mr * 0.3, my - mr * 0.35, mr * 0.05, mx, my, mr);
+    mg.addColorStop(0, "#fffef7");
+    mg.addColorStop(0.7, "#eceef3");
+    mg.addColorStop(1, "#c4cada");
+    g.fillStyle = mg;
+    g.beginPath();
+    g.arc(mx, my, mr, 0, TAU);
+    g.fill();
+    g.save();
+    g.beginPath();
+    g.arc(mx, my, mr, 0, TAU);
+    g.clip();
+    for (let i = 0; i < 9; i++) radial(g, mx + rnd(-0.7, 0.5) * mr, my + rnd(-0.6, 0.6) * mr, mr * rnd(0.15, 0.4), "120,130,155", rnd(0.18, 0.32));
+    // craters: soft dark bowls with a faint lit rim on the far side
+    for (let i = 0; i < 16; i++) {
+      const x = mx + rnd(-0.75, 0.75) * mr, y = my + rnd(-0.75, 0.75) * mr, r = mr * rnd(0.03, 0.1);
+      if (Math.hypot(x - mx, y - my) + r > mr * 0.95) continue;
+      radial(g, x, y, r * 1.3, "105,115,140", 0.28);
+      radial(g, x + r * 0.35, y + r * 0.35, r * 0.7, "255,255,255", 0.12);
+    }
+    const ld = g.createRadialGradient(mx, my, mr * 0.6, mx, my, mr);
+    ld.addColorStop(0, "rgba(40,50,80,0)");
+    ld.addColorStop(1, "rgba(40,50,80,0.35)");
+    g.fillStyle = ld;
+    g.fillRect(mx - mr, my - mr, mr * 2, mr * 2);
+    g.restore();
+  }
+
+  // Fir with drooping branch tiers, needle texture and snow resting on each tier.
+  // o: { dark, light, snow 0..1, lit 1 = moon from the right / -1 from the left, wide, lights: [] collects light spots }
+  function snowyFir(g, x, y, h, o = {}) {
+    const dark = o.dark || "#071a12", light = o.light || "#16402b";
+    const snow = o.snow ?? 1, lit = o.lit || 1;
+    const tiers = o.tiers || Math.max(5, Math.min(12, Math.round(h / 24)));
+    const W = h * (o.wide || 0.46);
+    g.fillStyle = "#1c130c";
+    g.fillRect(x - h * 0.018, y - h * 0.1, h * 0.036, h * 0.1 + 2);
+    for (let i = tiers - 1; i >= 0; i--) {
+      const u0 = i / tiers, u1 = (i + 1) / tiers;
+      const yt = y - h + h * u0 * 0.86;
+      const yb = y - h + h * (u1 * 0.86 + 0.09);
+      const wb = (W / 2) * (0.14 + 0.86 * u1) * rnd(0.88, 1.06);
+      const dy = yb - yt;
+      const gr = g.createLinearGradient(x - wb, 0, x + wb, 0);
+      gr.addColorStop(0, lit > 0 ? dark : light);
+      gr.addColorStop(0.5, dark);
+      gr.addColorStop(1, lit > 0 ? light : dark);
+      g.fillStyle = gr;
+      g.beginPath();
+      g.moveTo(x, yt);
+      g.quadraticCurveTo(x + wb * 0.55, yt + dy * 0.3, x + wb, yb);
+      const n = 6;
+      const under = (f, s) => yb - dy * (0.06 + (s % 2) * 0.14) * (1 - f * 0.5);
+      for (let s = 1; s <= n; s++) { const f = 1 - s / n; g.lineTo(x + wb * f, under(f, s)); }
+      for (let s = n - 1; s >= 1; s--) { const f = 1 - s / n; g.lineTo(x - wb * f, under(f, s)); }
+      g.lineTo(x - wb, yb);
+      g.quadraticCurveTo(x - wb * 0.55, yt + dy * 0.3, x, yt);
+      g.closePath();
+      g.fill();
+      // needle texture
+      g.lineWidth = Math.max(0.6, h * 0.004);
+      g.strokeStyle = "rgba(0,0,0,0.28)";
+      g.beginPath();
+      for (let q = 0; q < 16; q++) {
+        const f = Math.random(), side = Math.random() < 0.5 ? -1 : 1;
+        const px = x + side * wb * f * 0.85, py = yt + dy * (0.3 + f * 0.5);
+        g.moveTo(px, py);
+        g.lineTo(px + side * dy * 0.2, py + dy * 0.14);
+      }
+      g.stroke();
+      // snow on the upper edge of the tier, thick near the trunk, thin at the tips
+      if (snow > 0) {
+        g.lineCap = "round";
+        for (const side of [-1, 1]) {
+          let prev = null;
+          for (let s = 0; s <= 12; s++) {
+            const q = s / 12, v = 1 - q;
+            const bx = v * v * x + 2 * v * q * (x + side * wb * 0.55) + q * q * (x + side * wb);
+            const by = v * v * yt + 2 * v * q * (yt + dy * 0.3) + q * q * yb;
+            if (prev && q > 0.08 && Math.random() < 0.88 * snow) {
+              const lw = h * 0.024 * (1 - q * 0.65) * snow;
+              g.strokeStyle = "#8a9dbf";
+              g.lineWidth = lw;
+              g.beginPath();
+              g.moveTo(prev[0], prev[1] + lw * 0.25);
+              g.lineTo(bx, by + lw * 0.25);
+              g.stroke();
+              g.strokeStyle = side === lit ? "#f4f8ff" : "#cfdaee";
+              g.lineWidth = lw * 0.72;
+              g.beginPath();
+              g.moveTo(prev[0], prev[1] - lw * 0.12);
+              g.lineTo(bx, by - lw * 0.12);
+              g.stroke();
+            }
+            prev = [bx, by];
           }
         }
+      }
+      if (o.lights) {
+        for (let L = 0; L < 3; L++) {
+          const f = rnd(0.1, 0.95), side = Math.random() < 0.5 ? -1 : 1;
+          o.lights.push({ x: x + side * wb * f * 0.85, y: yt + dy * (0.4 + f * 0.45) });
+        }
+      }
+    }
+  }
+
+  // Fir twig seen up close: stem plus thousands of needles; collects spots for lights and baubles.
+  function needleBranch(g, x0, y0, ang, len, wid, depth, k, anchors, lightPts) {
+    const bend = rnd(-0.3, 0.3);
+    const steps = Math.max(6, Math.round(len / (3 * k)));
+    const pts = [];
+    let x = x0, y = y0, a = ang;
+    for (let i = 0; i <= steps; i++) {
+      pts.push([x, y, a, i / steps]);
+      a += bend / steps;
+      x += (Math.cos(a) * len) / steps;
+      y += (Math.sin(a) * len) / steps;
+    }
+    g.strokeStyle = "#2b2216";
+    g.lineCap = "round";
+    for (let i = 1; i < pts.length; i++) {
+      g.lineWidth = wid * (1 - pts[i][3] * 0.7);
+      g.beginPath();
+      g.moveTo(pts[i - 1][0], pts[i - 1][1]);
+      g.lineTo(pts[i][0], pts[i][1]);
+      g.stroke();
+    }
+    const DARK = ["#0b2416", "#0e2c1b", "#08190f", "#123222"];
+    const LIT = ["#2f6b3f", "#3a7a49", "#24583a", "#4a8a55", "#5c9a63"];
+    for (const pass of [0, 1]) {
+      g.lineWidth = (pass ? 1.5 : 2.4) * k;
+      for (const [px, py, pa, q] of pts) {
+        const nl = (21 + 9 * Math.sin(q * Math.PI)) * k * (1 - q * 0.45) * (depth ? 0.82 : 1);
+        for (const side of [-1, 1]) {
+          for (let n = 0; n < 3; n++) {
+            const na = pa + side * rnd(0.55, 1.05) + rnd(-0.1, 0.1);
+            const l = nl * rnd(0.75, 1.1) * (pass ? 0.9 : 1);
+            g.strokeStyle = pass ? pick(LIT) : pick(DARK);
+            g.beginPath();
+            g.moveTo(px, py);
+            g.lineTo(px + Math.cos(na) * l, py + Math.sin(na) * l);
+            g.stroke();
+          }
+        }
+      }
+    }
+    if (depth < 2) {
+      for (let i = 0; i < (depth ? 2 : 4); i++) {
+        const p = pts[Math.floor(rnd(0.2, 0.85) * pts.length)];
+        const side = i % 2 ? 1 : -1;
+        needleBranch(g, p[0], p[1], p[2] + side * rnd(0.5, 0.9), len * rnd(0.35, 0.55), wid * 0.55, depth + 1, k, anchors, lightPts);
+      }
+    }
+    if (lightPts) for (let i = 0; i < 3; i++) { const p = pts[Math.floor(rnd(0.15, 1) * (pts.length - 1))]; lightPts.push({ x: p[0] + rnd(-8, 8) * k, y: p[1] + rnd(-6, 6) * k }); }
+    if (anchors && depth >= 1 && Math.random() < 0.6) { const p = pts[Math.floor(rnd(0.4, 0.9) * (pts.length - 1))]; anchors.push({ x: p[0], y: p[1] }); }
+  }
+
+  // Twinkling snow crystals on the ground.
+  function drawGlitter(ctx, list, t, sprite, ox = 0, oy = 0) {
+    ctx.globalCompositeOperation = "lighter";
+    for (const p of list) {
+      const a = Math.pow(Math.max(0, Math.sin(t * p.sp + p.ph)), 18);
+      if (a < 0.02) continue;
+      ctx.globalAlpha = a;
+      ctx.drawImage(sprite, p.x + ox - p.s, p.y + oy - p.s, p.s * 2, p.s * 2);
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+  }
+
+  // ---- Heiligabend: moonlit valley village, snowy firs in front, chimney smoke, decorated fir ----
+  SCENES.village = {
+    label: "Heiligabend",
+    dim: 0.03,
+    parallax: "layers",
+    create(ctx, env) {
+      let sky, far, valley, mid, front, stars, meteors, nextMeteor, flakes, near, glitterMid, glitterFront, lights, chimneys, puffs;
+      const SMOKE = glowSprite("170,180,205", [[0, 0.45], [0.5, 0.18], [1, 0]]);
+      const GLINT = glintSprite("235,242,255", 32);
+      const NEAR_FLAKE = glowSprite("235,242,255", [[0, 0.5], [0.6, 0.35], [0.85, 0.12], [1, 0]]);
+      const BULB = [glowSprite("255,200,120"), glowSprite("255,90,90"), glowSprite("120,220,150"), glowSprite("130,170,255")];
+      function roof(g, x, top, bw, roofH, k, col) {
+        const over = bw * 0.1;
+        g.fillStyle = col;
+        g.beginPath();
+        g.moveTo(x - over, top);
+        g.lineTo(x + bw / 2, top - roofH);
+        g.lineTo(x + bw + over, top);
+        g.closePath();
+        g.fill();
+        g.fillStyle = "#dfe7f5";
+        g.beginPath();
+        g.moveTo(x - over, top);
+        g.lineTo(x + bw / 2, top - roofH);
+        g.lineTo(x + bw + over, top);
+        g.lineTo(x + bw + over - 1.4 * k, top + 1.6 * k);
+        g.lineTo(x + bw / 2, top - roofH + 2.6 * k);
+        g.lineTo(x - over + 1.4 * k, top + 1.6 * k);
+        g.closePath();
+        g.fill();
+      }
+      function windowLight(g, x, y, ww, wh, k) {
+        g.globalCompositeOperation = "lighter";
+        g.globalAlpha = 0.55;
+        g.drawImage(WARM_GLOW, x - ww * 2.5, y - wh * 2, ww * 6, wh * 5);
+        g.globalAlpha = 1;
+        g.globalCompositeOperation = "source-over";
+        g.fillStyle = pick(["#ffd27a", "#ffc45e", "#ffdf9e"]);
+        g.fillRect(x, y, ww, wh);
+      }
+      function miniHouse(g, x, base, bw, bh, k) {
+        g.fillStyle = pick(["#1a1622", "#1d1a28", "#211a24", "#191826"]);
+        g.fillRect(x, base - bh, bw, bh);
+        let chim = null;
+        const roofH = bw * rnd(0.45, 0.62);
+        if (Math.random() < 0.6) {
+          const cx = x + bw * rnd(0.62, 0.78);
+          g.fillStyle = "#14101c";
+          g.fillRect(cx, base - bh - roofH * 0.85, bw * 0.12, roofH * 0.7);
+          chim = { x: cx + bw * 0.06, y: base - bh - roofH * 0.88, next: rnd(0, 30) };
+        }
+        roof(g, x, base - bh, bw, roofH, k, "#100d17");
+        const n = Math.max(1, Math.round(bw / (9 * k)));
+        for (let i = 0; i < n; i++) if (Math.random() < 0.75) windowLight(g, x + (i + 0.5) * (bw / n) - 1.3 * k, base - bh * rnd(0.4, 0.7), 2.6 * k, 3 * k, k);
         return chim;
+      }
+      function church(g, x, base, k) {
+        const bw = 36 * k, bh = 24 * k, tw = 13 * k, th = 60 * k;
+        g.fillStyle = "#1b1726";
+        g.fillRect(x, base - bh, bw, bh);
+        roof(g, x, base - bh, bw, 16 * k, k, "#100d17");
+        const tx = x - tw * 0.3;
+        g.fillStyle = "#1d1828";
+        g.fillRect(tx, base - th, tw, th);
+        g.fillStyle = "#0f0c16";
+        g.beginPath();
+        g.moveTo(tx - 2 * k, base - th);
+        g.lineTo(tx + tw / 2, base - th - 34 * k);
+        g.lineTo(tx + tw + 2 * k, base - th);
+        g.closePath();
+        g.fill();
+        g.strokeStyle = "#dfe7f5";
+        g.lineWidth = 1.4 * k;
+        g.beginPath();
+        g.moveTo(tx - 2 * k, base - th);
+        g.lineTo(tx + tw / 2, base - th - 34 * k);
+        g.stroke();
+        for (let i = 0; i < 3; i++) windowLight(g, x + (i + 0.6) * (bw / 3.3), base - bh * 0.75, 3 * k, 8 * k, k);
+        windowLight(g, tx + tw / 2 - 2 * k, base - th * 0.72, 4 * k, 4 * k, k);
       }
       return {
         resize() {
           const { w, h, S } = env;
           const k = Math.max(S, 0.6);
-          bg = env.layer();
-          const g = bg.g;
-          g.fillStyle = vgrad(g, 0, h, [[0, "#050a18"], [0.55, "#0e1a35"], [1, "#1d2c4f"]]);
-          g.fillRect(0, 0, w, h);
-          for (const s of makeStars(env, Math.round((w * h) / 3500), h * 0.6)) {
-            g.fillStyle = `rgba(225,232,255,${(s.b * 0.7).toFixed(2)})`;
-            g.fillRect(s.x, s.y, s.r * 0.8, s.r * 0.8);
-          }
-          const mx = w * 0.14, my = h * 0.17, mr = Math.min(w, h) * 0.045;
-          radial(g, mx, my, mr * 6, "200,220,255", 0.16);
-          g.fillStyle = "#f2f5fc";
-          g.beginPath();
-          g.arc(mx, my, mr, 0, TAU);
-          g.fill();
-          const far = ridge(0.55);
-          fillRidge(g, w, h, far, h * 0.76, h * 0.12, vgrad(g, h * 0.62, h * 0.8, [[0, "#2b3c60"], [1, "#172440"]]));
-          g.fillStyle = "#0c1628";
-          for (let x = -10; x < w + 10; x += rnd(8, 26) * k) fir(g, x, h * 0.76 - h * 0.12 * ridgeAt(far, x / w) + 3, h * rnd(0.03, 0.07));
-          // Far village lights on the hill.
-          for (let i = 0; i < (w * h) / 25000; i++) {
-            const x = rnd(w);
-            const y = h * 0.76 - h * 0.12 * ridgeAt(far, x / w) + rnd(4, 30) * k;
-            g.fillStyle = `rgba(255,200,120,${rnd(0.3, 0.8).toFixed(2)})`;
-            g.fillRect(x, y, 1.6 * k, 1.6 * k);
-          }
-          fillRidge(g, w, h, ridge(0.4), h * 0.86, h * 0.05, vgrad(g, h * 0.8, h, [[0, "#3c5079"], [1, "#1f2c48"]]));
+          const m = Math.round(30 * k);
+          const ru = (x) => (x + m) / (w + 2 * m);
 
-          const base = h * 0.92;
-          const tx = w * 0.5, th = h * 0.27;
+          sky = parLayer(env, m);
+          let g = sky.g;
+          g.fillStyle = vgrad(g, -m, h, [[0, "#030714"], [0.45, "#0a1532"], [0.75, "#18284c"], [1, "#25365e"]]);
+          g.fillRect(-m, -m, w + 2 * m, h + 2 * m);
+          const mx = w * 0.8, my = h * 0.15, mr = Math.min(w, h) * 0.05;
+          g.globalCompositeOperation = "lighter";
+          for (let i = 0; i < 6; i++) {
+            const a = Math.PI * rnd(0.55, 0.85), len = Math.hypot(w, h), sp = rnd(0.04, 0.08);
+            const gr = g.createLinearGradient(mx, my, mx + Math.cos(a) * len * 0.7, my + Math.sin(a) * len * 0.7);
+            gr.addColorStop(0, "rgba(190,210,255,0.022)");
+            gr.addColorStop(1, "rgba(190,210,255,0)");
+            g.fillStyle = gr;
+            g.beginPath();
+            g.moveTo(mx, my);
+            g.lineTo(mx + Math.cos(a - sp) * len, my + Math.sin(a - sp) * len);
+            g.lineTo(mx + Math.cos(a + sp) * len, my + Math.sin(a + sp) * len);
+            g.closePath();
+            g.fill();
+          }
+          g.globalCompositeOperation = "source-over";
+          drawMoon(g, mx, my, mr);
+          stars = makeStars(env, Math.round((w * h) / 2400), h * 0.55);
+          meteors = [];
+          nextMeteor = rnd(6, 14);
+
+          far = parLayer(env, m);
+          g = far.g;
+          fillRidge(g, w, h, ridge(0.55), h * 0.66, h * 0.26, vgrad(g, h * 0.4, h * 0.7, [[0, "#7083ab"], [0.35, "#42557d"], [1, "#1c2744"]]), (u) => 0.5 + 0.5 * Math.sin(u * Math.PI * 1.6 + 0.3), -m, w + m);
+          fillRidge(g, w, h, ridge(0.5), h * 0.71, h * 0.14, vgrad(g, h * 0.56, h * 0.72, [[0, "#34466c"], [1, "#18223c"]]), null, -m, w + m);
+          g.fillStyle = vgrad(g, h * 0.6, h * 0.78, [[0, "rgba(160,180,220,0)"], [0.6, "rgba(160,180,220,0.11)"], [1, "rgba(160,180,220,0)"]]);
+          g.fillRect(-m, h * 0.6, w + 2 * m, h * 0.18);
+
+          valley = parLayer(env, m);
+          g = valley.g;
+          const vb = h * 0.8;
+          const vr = ridge(0.4);
+          fillRidge(g, w, h, vr, vb, h * 0.035, vgrad(g, vb - h * 0.04, h, [[0, "#5d719b"], [0.3, "#34466d"], [1, "#1a2540"]]), null, -m, w + m);
+          g.fillStyle = "#101c33";
+          for (let x = -m; x < w + m; x += rnd(6, 14) * k) if (Math.abs(x - w * 0.5) > w * 0.2) fir(g, x, vb - h * 0.035 * ridgeAt(vr, ru(x)) + 2, h * rnd(0.03, 0.06));
+          g.globalCompositeOperation = "lighter";
+          radial(g, w * 0.5, vb - h * 0.03, w * 0.22, "255,180,110", 0.09);
+          g.globalCompositeOperation = "source-over";
           chimneys = [];
-          let x = -30;
-          while (x < w + 30) {
-            const bw = rnd(60, 120) * k;
-            if (x + bw > tx - 50 * k && x < tx + 50 * k) { x = tx + 55 * k; continue; }
-            const c = house(g, x, base + rnd(-4, 4) * k, bw, rnd(40, 85) * k, k);
+          const houses = [];
+          for (let x = w * 0.3; x < w * 0.7;) { const bw = rnd(16, 34) * k; houses.push({ x, bw, bh: rnd(10, 22) * k, yo: rnd(-8, 10) * k }); x += bw + rnd(2, 10) * k; }
+          houses.sort((a, b) => a.yo - b.yo);
+          let churchDone = false;
+          for (const hs of houses) {
+            if (!churchDone && hs.yo > -2 * k) { church(g, w * 0.47, vb - h * 0.02 - 4 * k, k); churchDone = true; }
+            const c = miniHouse(g, hs.x, vb - h * 0.02 + hs.yo, hs.bw, hs.bh, k);
             if (c) chimneys.push(c);
-            x += bw + rnd(14, 46) * k;
           }
-          // Town tree in the middle.
-          g.fillStyle = "#0a2617";
-          fir(g, tx, base + 4 * k, th);
-          g.fillStyle = vgrad(g, base, h, [[0, "#8396b8"], [0.1, "#4b5e84"], [1, "#1b2742"]]);
-          g.beginPath();
-          g.moveTo(-2, h + 2);
-          for (let i = 0; i <= 64; i++) g.lineTo((i / 64) * (w + 4) - 2, base + Math.sin(i * 0.9) * 2.5 * k + Math.sin(i * 0.37) * 3 * k);
-          g.lineTo(w + 2, h + 2);
-          g.fill();
 
-          lights = Array.from({ length: 46 }, (_, i) => {
-            const v = 0.1 + 0.88 * (i / 46);
-            return { x: tx + Math.sin(i * 2.4) * th * 0.19 * v, y: base - th + v * th * 0.88, c: i % 4, sp: rnd(1, 2.6), ph: rnd(TAU) };
-          });
-          star = { x: tx, y: base - th + 2 * k, r: 9 * k };
+          mid = parLayer(env, m);
+          g = mid.g;
+          const lh = (u) => clamp(Math.abs(u - 0.5) * 2.4 - 0.25, 0, 1);
+          const mr2 = ridge(0.45);
+          const mbase = h * 0.94, mamp = h * 0.2;
+          const midY = (x) => mbase - mamp * ridgeAt(mr2, ru(x)) * (0.25 + 0.75 * lh(ru(x)));
+          fillRidge(g, w, h, mr2, mbase, mamp, vgrad(g, h * 0.7, h, [[0, "#7d90b8"], [0.25, "#4d6088"], [1, "#212d4a"]]), (u) => 0.25 + 0.75 * lh(u), -m, w + m);
+          const firsMid = [];
+          for (let x = -m; x < w + m; x += rnd(16, 40) * k) if (lh(ru(x)) > 0.15 || Math.random() < 0.15) firsMid.push(x);
+          firsMid.sort(() => Math.random() - 0.5);
+          for (const x of firsMid) snowyFir(g, x, midY(x) + 6 * k, h * rnd(0.1, 0.2) * (0.6 + lh(ru(x)) * 0.6), { lit: 1, dark: "#06160f", light: "#143a27" });
+          glitterMid = Array.from({ length: Math.round((w * h) / 9000) }, () => { const x = rnd(-m, w + m); return { x, y: midY(x) + rnd(4, h * 0.06), sp: rnd(0.4, 1.6), ph: rnd(TAU), s: rnd(4, 8) * k }; });
+
+          front = parLayer(env, m);
+          g = front.g;
+          const fr = ridge(0.4);
+          fillRidge(g, w, h, fr, h * 1.01, h * 0.07, vgrad(g, h * 0.92, h, [[0, "#8a9cc2"], [0.3, "#53668e"], [1, "#26324f"]]), null, -m, w + m);
+          lights = [];
+          const decorated = [];
+          snowyFir(g, w * 0.025, h * 1.03, h * 0.95, { lit: 1, wide: 0.5, dark: "#04110b", light: "#0f2f1f" });
+          snowyFir(g, w * 0.11, h * 1.05, h * 0.42, { lit: 1, dark: "#04110b", light: "#0f2f1f" });
+          snowyFir(g, w * 0.985, h * 1.04, h * 1.02, { lit: 1, wide: 0.48, dark: "#04110b", light: "#0f2f1f", lights: decorated });
+          snowyFir(g, w * 0.9, h * 1.06, h * 0.5, { lit: 1, dark: "#04110b", light: "#0f2f1f", lights: decorated });
+          for (const p of decorated) lights.push({ ...p, c: Math.random() < 0.7 ? 0 : 1 + ((Math.random() * 3) | 0), sp: rnd(0.8, 2), ph: rnd(TAU) });
+          glitterFront = Array.from({ length: Math.round((w * h) / 12000) }, () => ({ x: rnd(-m, w + m), y: h * rnd(0.955, 1), sp: rnd(0.4, 1.6), ph: rnd(TAU), s: rnd(5, 11) * k }));
+
           puffs = [];
-          flakes = makeSnow(env, 3800);
+          flakes = makeSnow(env, 4200);
+          near = Array.from({ length: clamp(Math.round((w * h) / 90000), 6, 20) }, () => ({ x: rnd(w), y: rnd(h), r: rnd(8, 18) * k, vy: rnd(1.3, 2.3), ph: rnd(TAU), a: rnd(0.12, 0.25) }));
         },
         draw(dt, t) {
           const { w, h, S } = env;
           const k = Math.max(S, 0.6);
-          ctx.drawImage(bg.c, 0, 0, w, h);
+          const m = sky.m;
+          drawPar(ctx, env, sky, 0.06);
+          const [sx, sy] = parOff(env, 0.06, m);
+          ctx.save();
+          ctx.translate(sx, sy);
+          drawStars(ctx, stars, t);
+          ctx.restore();
+          if (t > nextMeteor) { nextMeteor = t + rnd(12, 26); spawnMeteor(env, meteors); }
+          drawMeteors(ctx, env, meteors, dt, sx, sy);
+          drawPar(ctx, env, far, 0.18);
+          drawPar(ctx, env, valley, 0.35);
+          const [vx, vy] = parOff(env, 0.35, m);
           for (const c of chimneys) {
             c.next -= dt;
-            if (c.next <= 0) { c.next = rnd(14, 26); puffs.push({ x: c.x, y: c.y, life: 0, max: rnd(200, 300), vx: rnd(0.08, 0.22), ph: rnd(TAU) }); }
+            if (c.next <= 0) { c.next = rnd(16, 28); puffs.push({ x: c.x, y: c.y, life: 0, max: rnd(220, 320), vx: rnd(0.05, 0.18), ph: rnd(TAU) }); }
           }
           for (let i = puffs.length - 1; i >= 0; i--) {
             const p = puffs[i];
             p.life += dt;
             if (p.life > p.max) { puffs.splice(i, 1); continue; }
-            p.y -= 0.22 * dt;
-            p.x += (p.vx + Math.sin(t * 0.8 + p.ph) * 0.08) * dt;
+            p.y -= 0.16 * dt;
+            p.x += (p.vx + Math.sin(t * 0.8 + p.ph) * 0.06) * dt;
             const q = p.life / p.max;
-            const R = (5 + q * 26) * k;
-            ctx.globalAlpha = 0.32 * Math.sin(Math.min(1, q * 4) * Math.PI / 2) * (1 - q);
-            ctx.drawImage(SMOKE, p.x - R, p.y - R, R * 2, R * 2);
+            const R = (3 + q * 18) * k;
+            ctx.globalAlpha = 0.3 * Math.sin(Math.min(1, q * 4) * Math.PI / 2) * (1 - q);
+            ctx.drawImage(SMOKE, p.x + vx - R, p.y + vy - R, R * 2, R * 2);
           }
           ctx.globalAlpha = 1;
+          drawPar(ctx, env, mid, 0.65);
+          const [mx, my] = parOff(env, 0.65, m);
+          drawGlitter(ctx, glitterMid, t, GLINT, mx, my);
+          drawPar(ctx, env, front, 1);
+          const [fx, fy] = parOff(env, 1, m);
           ctx.globalCompositeOperation = "lighter";
           for (const L of lights) {
             const b = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * L.sp + L.ph), 2);
-            const R = 8 * k;
+            const R = 11 * k;
             ctx.globalAlpha = b;
-            ctx.drawImage(BULB_GLOW[L.c], L.x - R, L.y - R, R * 2, R * 2);
+            ctx.drawImage(BULB[L.c], L.x + fx - R, L.y + fy - R, R * 2, R * 2);
+            ctx.globalAlpha = Math.min(1, b * 1.3);
+            ctx.drawImage(BULB[L.c], L.x + fx - R * 0.3, L.y + fy - R * 0.3, R * 0.6, R * 0.6);
           }
-          ctx.globalAlpha = 0.7 + 0.3 * Math.sin(t * 1.3);
-          ctx.drawImage(GOLD_GLOW, star.x - star.r * 4, star.y - star.r * 4, star.r * 8, star.r * 8);
           ctx.globalAlpha = 1;
           ctx.globalCompositeOperation = "source-over";
-          starPath(ctx, star.x, star.y, star.r);
-          ctx.fillStyle = "#ffd76a";
-          ctx.fill();
+          drawGlitter(ctx, glitterFront, t, GLINT, fx, fy);
           drawSnow(ctx, env, flakes, dt, t);
-        },
-      };
-    },
-  };
-
-  // ---- Lichterkette: swaying strings of colored bulbs with changing light patterns ----
-  SCENES.fairylights = {
-    label: "Lichterkette",
-    dim: 0.03,
-    create(ctx, env) {
-      let bg, strands, flakes;
-      // 0: random twinkle, 1: chase, 2: colors breathe in turn
-      const level = (mode, b, j, t) =>
-        mode === 0 ? 0.55 + 0.45 * Math.sin(t * b.sp + b.ph)
-        : mode === 1 ? 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(j * 0.8 - t * 4), 4)
-        : 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * 1.5 + (b.c * TAU) / BULB_COLORS.length));
-      return {
-        resize() {
-          const { w, h, S } = env;
-          const k = Math.max(S, 0.6);
-          bg = env.layer();
-          const g = bg.g;
-          g.fillStyle = vgrad(g, 0, h, [[0, "#09060a"], [1, "#150d12"]]);
-          g.fillRect(0, 0, w, h);
-          g.globalCompositeOperation = "lighter";
-          for (let i = 0; i < (w * h) / 30000; i++) radial(g, rnd(w), rnd(h), rnd(20, 90) * k, pick(["255,170,80", "255,110,90", "255,210,140", "120,160,255"]), rnd(0.04, 0.12));
-          g.globalCompositeOperation = "source-over";
-          strands = [0, 1, 2, 3].map((i) => {
-            const spacing = rnd(46, 60) * k;
-            const n = Math.ceil((w + 40) / spacing) + 1;
-            return {
-              y0: h * (0.1 + i * 0.25 + rnd(-0.03, 0.03)),
-              y1: h * (0.1 + i * 0.25 + rnd(-0.05, 0.05)),
-              sag: h * rnd(0.05, 0.11),
-              ph: rnd(TAU),
-              bulbs: Array.from({ length: n }, (_, j) => ({ u: j / (n - 1), c: (j + i) % BULB_COLORS.length, sp: rnd(1, 3), ph: rnd(TAU) })),
-            };
-          });
-          flakes = makeSnow(env, 14000);
-        },
-        draw(dt, t) {
-          const { w, h, S } = env;
-          const k = Math.max(S, 0.6);
-          ctx.drawImage(bg.c, 0, 0, w, h);
-          const m = t / 10;
-          const cur = Math.floor(m) % 3, prev = (cur + 2) % 3;
-          const f = clamp(((m - Math.floor(m)) * 10) / 1.5, 0, 1);
-          for (const s of strands) {
-            const sag = s.sag * (1 + 0.08 * Math.sin(t * 0.5 + s.ph));
-            const at = (u) => [-20 + u * (w + 40), s.y0 + (s.y1 - s.y0) * u + sag * 4 * u * (1 - u)];
-            ctx.strokeStyle = "#2c2119";
-            ctx.lineWidth = 1.6 * k;
-            ctx.beginPath();
-            for (let i = 0; i <= 48; i++) { const [x, y] = at(i / 48); ctx.lineTo(x, y); }
-            ctx.stroke();
-            const levels = s.bulbs.map((b, j) => clamp(level(prev, b, j, t) * (1 - f) + level(cur, b, j, t) * f, 0, 1));
-            ctx.globalCompositeOperation = "lighter";
-            s.bulbs.forEach((b, j) => {
-              const [x, y] = at(b.u);
-              const R = 46 * k * (0.55 + 0.45 * levels[j]);
-              ctx.globalAlpha = levels[j];
-              ctx.drawImage(BULB_GLOW[b.c], x - R, y + 10 * k - R, R * 2, R * 2);
-            });
-            ctx.globalCompositeOperation = "source-over";
-            s.bulbs.forEach((b, j) => {
-              const [x, y] = at(b.u);
-              ctx.globalAlpha = 1;
-              ctx.fillStyle = "#1c1510";
-              ctx.fillRect(x - 2.8 * k, y - 1 * k, 5.6 * k, 5.5 * k);
-              ctx.globalAlpha = 0.3 + 0.7 * levels[j];
-              ctx.fillStyle = `rgb(${BULB_COLORS[b.c]})`;
-              ctx.beginPath();
-              ctx.ellipse(x, y + 11 * k, 4.6 * k, 7 * k, 0, 0, TAU);
-              ctx.fill();
-              ctx.globalAlpha = 0.7 * levels[j];
-              ctx.fillStyle = "#fff";
-              ctx.beginPath();
-              ctx.ellipse(x - 1.6 * k, y + 8.5 * k, 1 * k, 2.2 * k, 0, 0, TAU);
-              ctx.fill();
-            });
-            ctx.globalAlpha = 1;
+          for (const f of near) {
+            f.y += f.vy * dt;
+            f.x += Math.sin(t * 0.7 + f.ph) * 0.4 * dt + 0.3 * dt;
+            if (f.y > h + f.r) { f.y = -f.r; f.x = rnd(w); }
+            if (f.x > w + f.r) f.x = -f.r;
+            ctx.globalAlpha = f.a;
+            ctx.drawImage(NEAR_FLAKE, f.x - f.r, f.y - f.r, f.r * 2, f.r * 2);
           }
-          drawSnow(ctx, env, flakes, dt, t);
+          ctx.globalAlpha = 1;
         },
+        event() { spawnMeteor(env, meteors); },
       };
     },
   };
 
-  // ---- Christbaum: decorated tree with twinkling lights, star, presents, floating gold dust ----
+  // ---- Tannenzweige: close-up fir branches framing the window, swaying glass baubles, warm bokeh ----
   SCENES.xmastree = {
-    label: "Christbaum",
-    dim: 0.05,
+    label: "Tannenzweige",
+    dim: 0.02,
+    parallax: "layers",
     create(ctx, env) {
-      let bg, lights, dust, star;
-      const WARM_LIGHT = glowSprite("255,215,140");
-      return {
-        resize() {
-          const { w, h, S } = env;
-          const k = Math.max(S, 0.6);
-          bg = env.layer();
-          const g = bg.g;
-          g.fillStyle = vgrad(g, 0, h, [[0, "#030a06"], [0.6, "#08180e"], [1, "#0c1f13"]]);
-          g.fillRect(0, 0, w, h);
-          radial(g, w * 0.08, h * 0.9, Math.max(w, h) * 0.45, "255,130,50", 0.12);
-          g.globalCompositeOperation = "lighter";
-          for (let i = 0; i < (w * h) / 45000; i++) radial(g, rnd(w), rnd(h * 0.8), rnd(25, 80) * k, pick(["255,180,90", "255,120,70", "255,215,150"]), rnd(0.03, 0.08));
-          g.globalCompositeOperation = "source-over";
-          g.fillStyle = vgrad(g, h * 0.9, h, [[0, "#1e130b"], [1, "#0b0704"]]);
-          g.fillRect(0, h * 0.9, w, h * 0.1);
-
-          const cx = w * 0.5, top = h * 0.1, base = h * 0.88, H = base - top, hw = H * 0.42;
-          g.fillStyle = "#2a1a10";
-          g.fillRect(cx - H * 0.035, base - H * 0.04, H * 0.07, H * 0.08);
-          const tiers = 6;
-          for (let i = tiers - 1; i >= 0; i--) {
-            const yt = top + H * (i / tiers) * 0.86;
-            const yb = top + H * ((i + 1) / tiers) * 0.86 + H * 0.06;
-            const wt = i ? hw * (i / tiers) * 0.45 : 0;
-            const wb = hw * (0.25 + (0.75 * (i + 1)) / tiers);
-            const gr = g.createLinearGradient(cx - wb, 0, cx + wb, 0);
-            gr.addColorStop(0, "#03130a");
-            gr.addColorStop(0.45, "#0f3d22");
-            gr.addColorStop(0.6, "#0c331c");
-            gr.addColorStop(1, "#03120a");
-            g.fillStyle = gr;
-            g.beginPath();
-            g.moveTo(cx - wt, yt);
-            g.lineTo(cx + wt, yt);
-            g.lineTo(cx + wb, yb);
-            const n = 5 + i;
-            for (let s = 0; s < n; s++) {
-              const x0 = cx + wb - (s * 2 * wb) / n, x1 = cx + wb - ((s + 1) * 2 * wb) / n;
-              g.quadraticCurveTo((x0 + x1) / 2, yb + H * 0.025, x1, yb);
-            }
-            g.closePath();
-            g.fill();
-          }
-          const inTree = (rel) => hw * rel * 0.9;
-          // Needle texture.
-          for (const [col, n] of [["rgba(60,140,80,0.3)", 1600], ["rgba(0,18,8,0.45)", 1200]]) {
-            g.strokeStyle = col;
-            g.lineWidth = 1;
-            g.beginPath();
-            for (let i = 0; i < n; i++) {
-              const rel = rnd(0.06, 1);
-              const y = top + H * rel * 0.92;
-              const x = cx + rnd(-1, 1) * inTree(rel);
-              const dir = Math.sign(x - cx) || 1;
-              g.moveTo(x, y);
-              g.lineTo(x + dir * rnd(3, 8) * k, y + rnd(2, 6) * k);
-            }
-            g.stroke();
-          }
-          // Gold bead garlands.
-          for (let gi = 0; gi < 4; gi++) {
-            const r0 = 0.28 + gi * 0.17;
-            const xl = cx - inTree(r0), xr = cx + inTree(r0 + 0.07);
-            const yl = top + H * r0 * 0.92, yr = top + H * (r0 + 0.07) * 0.92;
-            for (let i = 0; i <= 50; i++) {
-              const u = i / 50;
-              const x = xl + (xr - xl) * u, y = yl + (yr - yl) * u + Math.sin(u * Math.PI) * H * 0.035;
-              g.fillStyle = i % 2 ? "#e9c46a" : "#fff1b8";
-              g.beginPath();
-              g.arc(x, y, 1.7 * k, 0, TAU);
-              g.fill();
-            }
-          }
-          // Baubles.
-          const BAUBLES = [["#7a0f1d", "#ff6070"], ["#8a6a17", "#ffe08a"], ["#5c6677", "#f1f4fa"], ["#163a80", "#7fb0ff"]];
-          for (let i = 0; i < 30; i++) {
-            const rel = rnd(0.2, 0.95);
-            const y = top + H * rel * 0.92;
-            const x = cx + rnd(-0.85, 0.85) * inTree(rel);
-            const r = rnd(5, 10) * k * (0.6 + rel * 0.5);
-            const [dark, light] = pick(BAUBLES);
-            const bgr = g.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
-            bgr.addColorStop(0, light);
-            bgr.addColorStop(1, dark);
-            g.fillStyle = bgr;
-            g.beginPath();
-            g.arc(x, y, r, 0, TAU);
-            g.fill();
-            g.fillStyle = "#c9a227";
-            g.fillRect(x - r * 0.25, y - r * 1.15, r * 0.5, r * 0.3);
-            g.fillStyle = "rgba(255,255,255,0.75)";
-            g.beginPath();
-            g.arc(x - r * 0.35, y - r * 0.35, r * 0.18, 0, TAU);
-            g.fill();
-          }
-          // Presents under the tree.
-          const GIFTS = [["#a3162a", "#f4d06f"], ["#1d6b3a", "#ececec"], ["#c9a227", "#a3162a"], ["#2a4f9e", "#f4d06f"]];
-          [-0.62, -0.28, 0.14, 0.48].forEach((o, i) => {
-            const bw = rnd(55, 90) * k, bh = rnd(38, 62) * k;
-            const x = cx + o * hw, y = h * 0.935 - bh;
-            const [box, rib] = GIFTS[i];
-            g.fillStyle = box;
-            g.fillRect(x, y, bw, bh);
-            g.fillStyle = "rgba(255,255,255,0.12)";
-            g.fillRect(x, y, bw, bh * 0.18);
-            g.fillStyle = "rgba(0,0,0,0.25)";
-            g.fillRect(x + bw * 0.8, y, bw * 0.2, bh);
-            g.fillStyle = rib;
-            g.fillRect(x + bw * 0.45, y, bw * 0.1, bh);
-            g.fillRect(x, y + bh * 0.4, bw, bh * 0.12);
-            g.beginPath();
-            g.ellipse(x + bw * 0.4, y - 4 * k, 7 * k, 4 * k, -0.4, 0, TAU);
-            g.ellipse(x + bw * 0.6, y - 4 * k, 7 * k, 4 * k, 0.4, 0, TAU);
-            g.fill();
-          });
-
-          lights = Array.from({ length: 80 }, (_, i) => {
-            const rel = 0.08 + 0.9 * (i / 80);
-            return { x: cx + Math.sin(i * 2.4) * inTree(rel) * 0.92, y: top + H * rel * 0.92, c: Math.random() < 0.7 ? -1 : (Math.random() * 4) | 0, sp: rnd(0.8, 2.4), ph: rnd(TAU) };
-          });
-          star = { x: cx, y: top - H * 0.01, r: H * 0.05 };
-          dust = Array.from({ length: Math.round((w * h) / 30000) }, () => ({ x: rnd(w), y: rnd(h), vy: rnd(0.05, 0.2), r: rnd(2, 5) * k, ph: rnd(TAU), a: rnd(0.2, 0.6) }));
-        },
-        draw(dt, t) {
-          const { w, h, S } = env;
-          const k = Math.max(S, 0.6);
-          ctx.drawImage(bg.c, 0, 0, w, h);
-          ctx.globalCompositeOperation = "lighter";
-          for (const L of lights) {
-            const b = 0.4 + 0.6 * Math.pow(0.5 + 0.5 * Math.sin(t * L.sp + L.ph), 2);
-            const spr = L.c < 0 ? WARM_LIGHT : BULB_GLOW[L.c];
-            const R = 10 * k;
-            ctx.globalAlpha = b * 0.9;
-            ctx.drawImage(spr, L.x - R, L.y - R, R * 2, R * 2);
-            ctx.globalAlpha = Math.min(1, b * 1.2);
-            ctx.drawImage(spr, L.x - R * 0.3, L.y - R * 0.3, R * 0.6, R * 0.6);
-          }
-          // Star: pulsing glow and slowly turning rays.
-          ctx.globalAlpha = 0.7 + 0.3 * Math.sin(t * 1.2);
-          ctx.drawImage(GOLD_GLOW, star.x - star.r * 4, star.y - star.r * 4, star.r * 8, star.r * 8);
-          ctx.save();
-          ctx.translate(star.x, star.y);
-          ctx.rotate(t * 0.15);
-          ctx.strokeStyle = "rgba(255,220,140,0.3)";
-          ctx.lineWidth = 1.2 * k;
-          ctx.beginPath();
-          for (let i = 0; i < 8; i++) {
-            const a = (i * TAU) / 8;
-            ctx.moveTo(Math.cos(a) * star.r * 0.8, Math.sin(a) * star.r * 0.8);
-            ctx.lineTo(Math.cos(a) * star.r * 3.2, Math.sin(a) * star.r * 3.2);
-          }
-          ctx.stroke();
-          ctx.restore();
-          for (const d of dust) {
-            d.y -= d.vy * dt;
-            d.x += Math.sin(t * 0.4 + d.ph) * 0.1 * dt;
-            if (d.y < -10) { d.y = h + 10; d.x = rnd(w); }
-            ctx.globalAlpha = d.a * (0.5 + 0.5 * Math.sin(t * 2 + d.ph));
-            ctx.drawImage(GOLD_GLOW, d.x - d.r, d.y - d.r, d.r * 2, d.r * 2);
-          }
-          ctx.globalAlpha = 1;
-          ctx.globalCompositeOperation = "source-over";
-          starPath(ctx, star.x, star.y, star.r);
-          const sg = ctx.createRadialGradient(star.x, star.y - star.r * 0.3, 0, star.x, star.y, star.r);
-          sg.addColorStop(0, "#fff6cc");
-          sg.addColorStop(1, "#e8b13a");
-          ctx.fillStyle = sg;
-          ctx.fill();
-        },
-      };
-    },
-  };
-
-  // ---- Schlittenfahrt: moonlit snowy hills; now and then a sleigh with reindeer flies past ----
-  SCENES.sleigh = {
-    label: "Schlittenfahrt",
-    dim: 0.05,
-    create(ctx, env) {
-      let sky, land, stars, flakes, ride, nextRide, trail;
-      const SPARK = glowSprite("255,220,140", [[0, 1], [0.2, 0.5], [1, 0]], 32);
-      function deer(x, y, ph) {
+      let bg, bokeh, branches, baubles, lights, dust, kickAt = -100;
+      const WARM = glowSprite("255,205,130", [[0, 1], [0.15, 0.55], [0.45, 0.12], [1, 0]]);
+      const GL = glintSprite("255,235,200", 64);
+      const COLORS = [
+        ["#c2182f", "#5e0712", "#2a0207", "#ff8a96"],
+        ["#d9a531", "#7a5410", "#3a2606", "#fff0b5"],
+        ["#2c55b8", "#0f2154", "#060d24", "#a9c4ff"],
+        ["#1f8a4c", "#0a3d20", "#041a0e", "#9bf0bd"],
+        ["#b8c0cc", "#5d6573", "#2a2f38", "#ffffff"],
+        ["#8a3cc2", "#3b1258", "#1a0628", "#e2b8ff"],
+      ];
+      function bauble(b, t, ox, oy, k) {
+        const amp = 0.05 + 0.28 * Math.exp(-Math.max(0, t - kickAt) * 1.1);
+        const sw = Math.sin(t * b.sp + b.ph) * amp;
+        const ax = b.x + ox, ay = b.y + oy;
+        const bx = ax + Math.sin(sw) * b.len, by = ay + Math.cos(sw) * b.len;
+        ctx.strokeStyle = "rgba(230,200,140,0.55)";
+        ctx.lineWidth = 0.9 * k;
         ctx.beginPath();
-        ctx.ellipse(x, y, 0.42, 0.16, 0, 0, TAU);
-        ctx.ellipse(x + 0.6, y - 0.37, 0.14, 0.07, 0.35, 0, TAU);
-        ctx.fill();
-        ctx.lineWidth = 0.12;
-        ctx.beginPath();
-        ctx.moveTo(x + 0.3, y - 0.04);
-        ctx.lineTo(x + 0.5, y - 0.33);
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(bx, by);
         ctx.stroke();
-        ctx.lineWidth = 0.035;
-        ctx.beginPath();
-        for (const dx of [0, -0.07]) {
-          ctx.moveTo(x + 0.52 + dx, y - 0.42);
-          ctx.lineTo(x + 0.44 + dx, y - 0.7);
-          ctx.lineTo(x + 0.3 + dx, y - 0.8);
-          ctx.moveTo(x + 0.47 + dx, y - 0.6);
-          ctx.lineTo(x + 0.58 + dx, y - 0.72);
-          ctx.moveTo(x + 0.44 + dx, y - 0.7);
-          ctx.lineTo(x + 0.47 + dx, y - 0.86);
-        }
-        ctx.moveTo(x - 0.4, y - 0.05);
-        ctx.lineTo(x - 0.5, y - 0.14);
-        ctx.stroke();
-        // Galloping legs: thigh + shin per leg.
-        ctx.lineWidth = 0.055;
-        ctx.beginPath();
-        for (const [hx, off, bias] of [[0.26, 0, 0.35], [0.2, 0.5, 0.35], [-0.28, Math.PI, -0.25], [-0.34, Math.PI + 0.5, -0.25]]) {
-          const a = Math.sin(ph + off) * 0.75 + bias;
-          const kx = x + hx + Math.sin(a) * 0.2, ky = y + 0.08 + Math.cos(a) * 0.2;
-          const b = a - 0.6 * Math.max(0, Math.sin(ph + off + 1));
-          ctx.moveTo(x + hx, y + 0.08);
-          ctx.lineTo(kx, ky);
-          ctx.lineTo(kx + Math.sin(b) * 0.2, ky + Math.cos(b) * 0.2);
-        }
-        ctx.stroke();
-      }
-      function team(x, y, s, dir, t) {
         ctx.save();
-        ctx.translate(x, y);
-        ctx.scale(dir * s, s);
-        ctx.fillStyle = ctx.strokeStyle = "#01030a";
-        ctx.lineCap = ctx.lineJoin = "round";
-        // Sleigh body, runner and struts.
+        ctx.translate(bx, by + b.r * 1.05);
+        ctx.rotate(-sw);
+        const [base, dark, rim, hi] = b.col;
+        const r = b.r;
+        const cap = ctx.createLinearGradient(-r * 0.25, 0, r * 0.25, 0);
+        cap.addColorStop(0, "#7a5a1a");
+        cap.addColorStop(0.5, "#f5dc8c");
+        cap.addColorStop(1, "#6a4c12");
+        ctx.fillStyle = cap;
+        ctx.fillRect(-r * 0.22, -r * 1.14, r * 0.44, r * 0.24);
+        const gr = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.05, 0, 0, r);
+        gr.addColorStop(0, hi);
+        gr.addColorStop(0.35, base);
+        gr.addColorStop(0.85, dark);
+        gr.addColorStop(1, rim);
+        ctx.fillStyle = gr;
         ctx.beginPath();
-        ctx.moveTo(-0.95, -0.38);
-        ctx.lineTo(-0.85, 0.1);
-        ctx.lineTo(0.25, 0.1);
-        ctx.quadraticCurveTo(0.45, 0.05, 0.48, -0.28);
-        ctx.lineTo(0.32, -0.22);
-        ctx.lineTo(0.08, -0.06);
-        ctx.lineTo(-0.72, -0.06);
-        ctx.lineTo(-0.8, -0.38);
-        ctx.closePath();
+        ctx.arc(0, 0, r, 0, TAU);
         ctx.fill();
-        ctx.lineWidth = 0.05;
+        if (b.band) {
+          ctx.strokeStyle = "rgba(255,232,170,0.6)";
+          ctx.lineWidth = r * 0.1;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, r * 0.97, r * 0.3, 0, 0, Math.PI);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "rgba(255,255,255,0.6)";
         ctx.beginPath();
-        ctx.moveTo(-1.02, 0.28);
-        ctx.lineTo(0.35, 0.28);
-        ctx.quadraticCurveTo(0.62, 0.28, 0.56, 0.06);
-        ctx.moveTo(-0.6, 0.1);
-        ctx.lineTo(-0.6, 0.28);
-        ctx.moveTo(0.05, 0.1);
-        ctx.lineTo(0.05, 0.28);
-        ctx.stroke();
-        // Rider, hat, sack.
-        ctx.beginPath();
-        ctx.arc(-0.42, -0.24, 0.22, 0, TAU);
-        ctx.arc(-0.36, -0.55, 0.12, 0, TAU);
-        ctx.arc(-0.82, -0.42, 0.2, 0, TAU);
+        ctx.ellipse(-r * 0.38, -r * 0.42, r * 0.17, r * 0.1, -0.6, 0, TAU);
         ctx.fill();
+        ctx.fillStyle = "rgba(255,220,150,0.45)";
         ctx.beginPath();
-        ctx.moveTo(-0.48, -0.62);
-        ctx.lineTo(-0.24, -0.64);
-        ctx.lineTo(-0.56, -0.86);
-        ctx.closePath();
-        ctx.arc(-0.58, -0.87, 0.05, 0, TAU);
+        ctx.arc(r * 0.42, r * 0.35, r * 0.07, 0, TAU);
+        ctx.arc(r * 0.22, r * 0.55, r * 0.04, 0, TAU);
         ctx.fill();
-        // Reins and four reindeer.
-        ctx.lineWidth = 0.02;
-        ctx.beginPath();
-        ctx.moveTo(-0.3, -0.32);
-        ctx.lineTo(4.6, -0.1);
-        ctx.stroke();
-        for (let i = 0; i < 4; i++) deer(1.15 + i * 1.12, -0.04 + (i % 2) * 0.07, t * 9 + i * 0.9);
         ctx.restore();
       }
       return {
         resize() {
           const { w, h, S } = env;
           const k = Math.max(S, 0.6);
-          sky = env.layer();
-          let g = sky.g;
-          g.fillStyle = vgrad(g, 0, h, [[0, "#030714"], [0.55, "#0a1630"], [1, "#18284a"]]);
-          g.fillRect(0, 0, w, h);
-          const mx = w * 0.62, my = h * 0.3, mr = Math.min(w, h) * 0.11;
-          radial(g, mx, my, mr * 4, "200,220,255", 0.17);
-          radial(g, mx, my, mr * 1.7, "225,235,255", 0.25);
-          const mg = g.createRadialGradient(mx - mr * 0.3, my - mr * 0.3, mr * 0.1, mx, my, mr);
-          mg.addColorStop(0, "#fdfcf4");
-          mg.addColorStop(1, "#d3d8e6");
-          g.fillStyle = mg;
-          g.beginPath();
-          g.arc(mx, my, mr, 0, TAU);
-          g.fill();
-          for (let i = 0; i < 9; i++) {
-            const a = rnd(TAU), d = rnd(0, mr * 0.7);
-            g.fillStyle = "rgba(150,160,185,0.22)";
-            g.beginPath();
-            g.arc(mx + Math.cos(a) * d, my + Math.sin(a) * d, mr * rnd(0.06, 0.2), 0, TAU);
-            g.fill();
-          }
-          land = env.layer();
-          g = land.g;
-          const far = ridge(0.55);
-          fillRidge(g, w, h, far, h * 0.84, h * 0.12, vgrad(g, h * 0.7, h, [[0, "#3b5179"], [1, "#1a2744"]]));
-          g.fillStyle = "#0b1426";
-          for (let x = -10; x < w + 10; x += rnd(8, 30) * k) fir(g, x, h * 0.84 - h * 0.12 * ridgeAt(far, x / w) + 3, h * rnd(0.04, 0.09));
-          const near = ridge(0.45);
-          fillRidge(g, w, h, near, h * 0.96, h * 0.07, vgrad(g, h * 0.88, h, [[0, "#4a6190"], [1, "#1e2b48"]]));
-          // Small cabin with a lit window on the near hill.
-          const cx = w * 0.12, cy = h * 0.96 - h * 0.07 * ridgeAt(near, 0.12) + 4 * k, cw = 46 * k, ch = 30 * k;
-          g.fillStyle = "#120e16";
-          g.fillRect(cx, cy - ch, cw, ch);
-          g.beginPath();
-          g.moveTo(cx - 6 * k, cy - ch);
-          g.lineTo(cx + cw / 2, cy - ch - 22 * k);
-          g.lineTo(cx + cw + 6 * k, cy - ch);
-          g.fill();
-          g.strokeStyle = "#e3ebf8";
-          g.lineWidth = 4 * k;
-          g.lineCap = "round";
-          g.beginPath();
-          g.moveTo(cx - 6 * k, cy - ch);
-          g.lineTo(cx + cw / 2, cy - ch - 22 * k);
-          g.lineTo(cx + cw + 6 * k, cy - ch);
-          g.stroke();
-          g.globalCompositeOperation = "lighter";
-          g.drawImage(WARM_GLOW, cx + cw * 0.3 - 30 * k, cy - ch * 0.55 - 30 * k, 60 * k, 60 * k);
-          g.globalCompositeOperation = "source-over";
-          g.fillStyle = "#ffcf75";
-          g.fillRect(cx + cw * 0.22, cy - ch * 0.7, 10 * k, 10 * k);
-          g.fillStyle = "#060c18";
-          for (let x = -10; x < w + 10; x += rnd(90, 220) * k) if (Math.abs(x - cx - cw / 2) > 50 * k) fir(g, x, h * 0.96 - h * 0.07 * ridgeAt(near, x / w) + 4, h * rnd(0.09, 0.17));
-
-          stars = makeStars(env, Math.round((w * h) / 1800), h * 0.8);
-          flakes = makeSnow(env, 6000);
-          ride = null;
-          nextRide = 2;
-          trail = [];
+          const m = Math.round(28 * k);
+          bg = env.layer();
+          const g0 = bg.g;
+          g0.fillStyle = vgrad(g0, 0, h, [[0, "#06080a"], [0.5, "#0b120e"], [1, "#130d0a"]]);
+          g0.fillRect(0, 0, w, h);
+          radial(g0, w * 0.5, h * 0.55, Math.max(w, h) * 0.55, "255,160,80", 0.07);
+          bokeh = makeBokehField(env, clamp(Math.round((w * h) / 26000), 20, 70), ["255,200,120", "255,170,70", "255,90,80", "110,220,140", "255,240,220"], 25, 110);
+          branches = parLayer(env, m);
+          const g = branches.g;
+          const anchors = [], lp = [];
+          needleBranch(g, -20 * k, h * 0.02, 0.5, w * 0.3, 7 * k, 0, k, anchors, lp);
+          needleBranch(g, w + 20 * k, -10 * k, Math.PI - 0.55, w * 0.28, 7 * k, 0, k, anchors, lp);
+          needleBranch(g, -20 * k, h * 0.74, -0.2, w * 0.2, 6 * k, 0, k, anchors, lp);
+          needleBranch(g, w + 20 * k, h * 0.82, Math.PI + 0.25, w * 0.22, 6 * k, 0, k, anchors, lp);
+          needleBranch(g, w * 0.6, -20 * k, Math.PI / 2 + 0.35, h * 0.2, 5 * k, 1, k, anchors, lp);
+          anchors.sort(() => Math.random() - 0.5);
+          baubles = anchors.slice(0, 12).map((a, i) => ({ x: a.x, y: a.y, len: rnd(14, 46) * k, r: rnd(20, 34) * k, col: COLORS[i % COLORS.length], band: Math.random() < 0.35, sp: rnd(0.6, 1.1), ph: rnd(TAU) }));
+          lights = lp.sort(() => Math.random() - 0.5).slice(0, 70).map((p) => ({ ...p, sp: rnd(0.7, 2.2), ph: rnd(TAU) }));
+          dust = Array.from({ length: Math.round((w * h) / 26000) }, () => ({ x: rnd(w), y: rnd(h), vy: rnd(0.05, 0.2), r: rnd(2, 5) * k, ph: rnd(TAU), a: rnd(0.2, 0.6) }));
         },
         draw(dt, t) {
           const { w, h, S } = env;
           const k = Math.max(S, 0.6);
-          ctx.drawImage(sky.c, 0, 0, w, h);
-          drawStars(ctx, stars, t);
-          if (!ride && t > nextRide) ride = { start: t, dir: Math.random() < 0.5 ? 1 : -1, dur: rnd(11, 15), y0: rnd(0.3, 0.42), arc: rnd(0.1, 0.18) };
-          if (ride) {
-            const u = (t - ride.start) / ride.dur;
-            if (u > 1) { ride = null; nextRide = t + rnd(10, 22); }
-            else {
-              const xu = ride.dir > 0 ? u : 1 - u;
-              const s = 30 * k;
-              const x = w * (-0.3 + 1.6 * xu);
-              const y = h * (ride.y0 - ride.arc * Math.sin(xu * Math.PI)) + Math.sin(t * 5) * 3 * k;
-              trail.push({ x: x - ride.dir * s * 0.95, y: y + s * 0.2, life: 0 });
-              team(x, y, s, ride.dir, t);
-            }
-          }
-          ctx.globalCompositeOperation = "lighter";
-          for (let i = trail.length - 1; i >= 0; i--) {
-            const p = trail[i];
-            p.life += dt;
-            if (p.life > 90) { trail.splice(i, 1); continue; }
-            p.y += 0.18 * dt;
-            const q = 1 - p.life / 90;
-            const R = (1.5 + 5 * q) * k;
-            ctx.globalAlpha = q * (0.6 + 0.4 * Math.sin(p.life * 0.7 + i));
-            ctx.drawImage(SPARK, p.x - R, p.y - R, R * 2, R * 2);
+          const m = branches.m;
+          ctx.drawImage(bg.c, 0, 0, w, h);
+          const [bx, by] = parOff(env, 0.3, m);
+          drawBokehField(ctx, env, bokeh, dt, t, bx, by);
+          for (const d of dust) {
+            d.y -= d.vy * dt;
+            d.x += Math.sin(t * 0.4 + d.ph) * 0.1 * dt;
+            if (d.y < -10) { d.y = h + 10; d.x = rnd(w); }
+            ctx.globalCompositeOperation = "lighter";
+            ctx.globalAlpha = d.a * (0.5 + 0.5 * Math.sin(t * 2 + d.ph));
+            ctx.drawImage(GOLD_GLOW, d.x + bx - d.r, d.y + by - d.r, d.r * 2, d.r * 2);
           }
           ctx.globalAlpha = 1;
           ctx.globalCompositeOperation = "source-over";
-          ctx.drawImage(land.c, 0, 0, w, h);
-          drawSnow(ctx, env, flakes, dt, t);
+          drawPar(ctx, env, branches, 1);
+          const [ox, oy] = parOff(env, 1, m);
+          for (const b of baubles) bauble(b, t, ox, oy, k);
+          ctx.globalCompositeOperation = "lighter";
+          const flash = Math.exp(-Math.max(0, t - kickAt) * 2);
+          for (const L of lights) {
+            const b = clamp(0.4 + 0.6 * Math.pow(0.5 + 0.5 * Math.sin(t * L.sp + L.ph), 2) + flash * 0.8, 0, 1.6);
+            const R = 13 * k;
+            ctx.globalAlpha = clamp(b * 0.85, 0, 1);
+            ctx.drawImage(WARM, L.x + ox - R, L.y + oy - R, R * 2, R * 2);
+            ctx.globalAlpha = clamp(b, 0, 1);
+            ctx.drawImage(WARM, L.x + ox - R * 0.25, L.y + oy - R * 0.25, R * 0.5, R * 0.5);
+            if (b > 0.97) {
+              const G = 16 * k * (b - 0.6);
+              ctx.globalAlpha = clamp((b - 0.97) * 4, 0, 0.8);
+              ctx.drawImage(GL, L.x + ox - G, L.y + oy - G, G * 2, G * 2);
+            }
+          }
+          ctx.globalAlpha = 1;
+          ctx.globalCompositeOperation = "source-over";
         },
+        event(name, t) { kickAt = t; },
       };
     },
   };
 
-  // ---- Adventskerzen: Advent wreath; one more candle burns each Advent Sunday ----
-  SCENES.advent = {
-    label: "Adventskerzen",
+  // ---- Lichterkette: draped warm-white fairy lights and light curtains at the sides, deep bokeh behind ----
+  SCENES.fairylights = {
+    label: "Lichterkette",
     dim: 0.02,
+    parallax: "layers",
     create(ctx, env) {
-      let back, front, flames, motes;
-      const FLAME_GLOW = glowSprite("255,150,60", [[0, 1], [0.15, 0.6], [0.45, 0.16], [1, 0]], 128);
-      const FLAME_CORE = glowSprite("255,220,150", [[0, 1], [0.3, 0.45], [1, 0]], 64);
-      function needles(g, cx, cy, rx, ry, k, half) {
-        const cols = ["#0b2a16", "#12391f", "#1a4a29", "#0a2012", "#1f5530", "#28663a"];
-        // Dark body of the wreath, then thousands of needles on top.
-        g.strokeStyle = "#0b2413";
-        g.lineWidth = ry * 0.95;
-        g.beginPath();
-        if (half === "back") g.ellipse(cx, cy - 6 * k, rx, ry, 0, Math.PI, TAU);
-        else g.ellipse(cx, cy - 6 * k, rx, ry, 0, 0, Math.PI);
-        g.stroke();
-        g.lineWidth = 1.3 * k;
-        g.lineCap = "round";
-        for (let i = 0; i < 16000; i++) {
-          const a = rnd(TAU);
-          if ((Math.sin(a) < 0) !== (half === "back")) continue;
-          const rr = 1 + gauss() * 0.15;
-          const x = cx + Math.cos(a) * rx * rr, y = cy + Math.sin(a) * ry * rr - rnd(0, 10) * k;
-          const d = rnd(TAU), l = rnd(3, 8) * k;
-          g.strokeStyle = pick(cols);
-          g.beginPath();
-          g.moveTo(x, y);
-          g.lineTo(x + Math.cos(d) * l, y + Math.sin(d) * l * 0.6);
-          g.stroke();
+      let bg, bokeh, strands, flakes, waveAt = -100;
+      const BLOOM = glowSprite("255,200,120", [[0, 1], [0.12, 0.55], [0.4, 0.12], [1, 0]]);
+      const CORE = glowSprite("255,245,220", [[0, 1], [0.4, 0.8], [1, 0]], 16);
+      const GL = glintSprite("255,236,200", 64);
+      const COLORED = ["255,90,90", "110,230,140", "120,170,255", "255,190,80"];
+      const BLOOMC = COLORED.map((c) => glowSprite(c, [[0, 1], [0.12, 0.55], [0.4, 0.12], [1, 0]]));
+      function pos(s, u, t, k) {
+        if (s.kind === "drape") {
+          const sag = s.sag * (1 + 0.05 * Math.sin(t * 0.7 + s.ph));
+          const x = s.x0 + (s.x1 - s.x0) * u + Math.sin(t * 0.6 + s.ph) * 4 * k * Math.sin(u * Math.PI);
+          return [x, s.y0 + sag * 4 * u * (1 - u)];
         }
-        for (let i = 0; i < 40; i++) {
-          const a = rnd(TAU);
-          if ((Math.sin(a) < 0) !== (half === "back")) continue;
-          const x = cx + Math.cos(a) * rx * rnd(0.92, 1.08), y = cy + Math.sin(a) * ry * rnd(0.85, 1.1) - rnd(2, 10) * k;
-          const kind = Math.random();
-          if (kind < 0.45) {
-            for (let b = 0; b < 3; b++) {
-              g.fillStyle = "#b3122a";
-              g.beginPath();
-              g.arc(x + rnd(-4, 4) * k, y + rnd(-3, 3) * k, 2.8 * k, 0, TAU);
-              g.fill();
-            }
-          } else if (kind < 0.75) {
-            const r = 5.5 * k;
-            const gr = g.createRadialGradient(x - r * 0.3, y - r * 0.3, 0, x, y, r);
-            gr.addColorStop(0, "#fff1b0");
-            gr.addColorStop(1, "#9a7414");
-            g.fillStyle = gr;
-            g.beginPath();
-            g.arc(x, y, r, 0, TAU);
-            g.fill();
-          } else {
-            g.fillStyle = "#3a2414";
-            g.beginPath();
-            g.ellipse(x, y, 7 * k, 4.5 * k, rnd(-0.5, 0.5), 0, TAU);
-            g.fill();
-          }
-        }
-      }
-      function candle(g, x, base, cw, ch, lit) {
-        const gr = g.createLinearGradient(x - cw / 2, 0, x + cw / 2, 0);
-        gr.addColorStop(0, "#5e0b13");
-        gr.addColorStop(0.35, "#c42634");
-        gr.addColorStop(0.45, "#e2505b");
-        gr.addColorStop(1, "#7a0f19");
-        g.fillStyle = gr;
-        g.fillRect(x - cw / 2, base - ch, cw, ch);
-        g.fillStyle = lit ? "#e3606a" : "#cf3a47";
-        g.beginPath();
-        g.ellipse(x, base - ch, cw / 2, cw * 0.14, 0, 0, TAU);
-        g.fill();
-        if (lit) {
-          g.fillStyle = "#d8404c";
-          g.beginPath();
-          g.ellipse(x - cw * 0.3, base - ch + cw * 0.25, cw * 0.07, cw * 0.28, 0, 0, TAU);
-          g.fill();
-        }
-        g.strokeStyle = "#1a0d05";
-        g.lineWidth = cw * 0.05;
-        g.beginPath();
-        g.moveTo(x, base - ch);
-        g.lineTo(x + cw * 0.02, base - ch - cw * 0.18);
-        g.stroke();
+        return [s.x + Math.sin(t * 0.5 + s.ph) * 6 * k * u * u, -4 + s.len * u];
       }
       return {
         resize() {
           const { w, h, S } = env;
           const k = Math.max(S, 0.6);
-          back = env.layer();
-          let g = back.g;
-          g.fillStyle = vgrad(g, 0, h, [[0, "#070403"], [0.7, "#120a06"], [1, "#1c1009"]]);
+          bg = env.layer();
+          const g = bg.g;
+          g.fillStyle = vgrad(g, 0, h, [[0, "#050409"], [0.6, "#0b0810"], [1, "#130c10"]]);
           g.fillRect(0, 0, w, h);
-          g.globalCompositeOperation = "lighter";
-          for (let i = 0; i < (w * h) / 40000; i++) radial(g, rnd(w), rnd(h * 0.7), rnd(20, 80) * k, pick(["255,170,80", "255,120,60", "255,210,140"]), rnd(0.03, 0.09));
-          g.globalCompositeOperation = "source-over";
-          g.fillStyle = vgrad(g, h * 0.78, h, [[0, "#22150c"], [1, "#0c0704"]]);
-          g.fillRect(0, h * 0.78, w, h * 0.22);
-          g.fillStyle = "rgba(255,190,120,0.08)";
-          g.fillRect(0, h * 0.78, w, 1.5 * k);
+          radial(g, w * 0.5, h * 0.15, Math.max(w, h) * 0.6, "255,170,90", 0.06);
+          bokeh = makeBokehField(env, clamp(Math.round((w * h) / 28000), 18, 64), ["255,205,140", "255,180,90", "255,225,190", "255,120,90", "140,200,255"], 20, 90);
+          strands = [];
+          for (const [n, s0, s1, y0] of [[5, 0.1, 0.16, -2], [4, 0.16, 0.24, -6]]) {
+            const hooks = [];
+            for (let i = 0; i <= n; i++) hooks.push(-0.04 * w + (i / n) * 1.08 * w + rnd(-0.03, 0.03) * w);
+            for (let i = 0; i < n; i++) strands.push({ kind: "drape", x0: hooks[i], x1: hooks[i + 1], y0: y0 * k, sag: h * rnd(s0, s1), ph: rnd(TAU), bulbs: [] });
+          }
+          for (const side of [0, 1]) {
+            for (let i = 0; i < 5; i++) {
+              const x = side ? w * (0.945 + i * 0.012) : w * (0.006 + i * 0.012);
+              strands.push({ kind: "hang", x, len: h * rnd(0.35, 0.8), ph: rnd(TAU), bulbs: [] });
+            }
+          }
+          for (const s of strands) {
+            const L = s.kind === "drape" ? Math.hypot(s.x1 - s.x0, s.sag * 1.3) : s.len;
+            const n = Math.max(4, Math.round(L / (30 * k)));
+            for (let j = 0; j <= n; j++) s.bulbs.push({ u: j / n, c: Math.random() < 0.82 ? -1 : (Math.random() * COLORED.length) | 0, ph: rnd(TAU), sp: rnd(0.8, 2.2), flare: 0 });
+          }
+          flakes = makeSnow(env, 16000);
+        },
+        draw(dt, t) {
+          const { w, h, S } = env;
+          const k = Math.max(S, 0.6);
+          const m = 30 * k;
+          ctx.drawImage(bg.c, 0, 0, w, h);
+          const [bx, by] = parOff(env, 0.3, m);
+          drawBokehField(ctx, env, bokeh, dt, t, bx, by);
+          const [ox, oy] = parOff(env, 1, m);
+          ctx.save();
+          ctx.translate(ox, oy);
+          ctx.strokeStyle = "rgba(30,22,16,0.9)";
+          ctx.lineWidth = 1.3 * k;
+          for (const s of strands) {
+            ctx.beginPath();
+            for (let i = 0; i <= 30; i++) { const [x, y] = pos(s, i / 30, t, k); ctx.lineTo(x, y); }
+            ctx.stroke();
+          }
+          ctx.globalCompositeOperation = "lighter";
+          const wave = t - waveAt;
+          for (const s of strands) {
+            for (const b of s.bulbs) {
+              const [x, y0] = pos(s, b.u, t, k);
+              const y = y0 + 4 * k;
+              const along = s.kind === "drape" ? x / w * 8 : b.u * 4;
+              let lv = 0.55 + 0.3 * Math.sin(t * 1.1 - along) + 0.15 * Math.sin(t * b.sp + b.ph);
+              if (b.flare > 0) b.flare -= dt / 20; else if (Math.random() < 0.0008 * dt) b.flare = 1;
+              lv += Math.max(0, b.flare) * 0.6;
+              if (wave < 4) lv += 1.2 * Math.exp(-Math.pow((wave * 0.6 - x / w) * 8, 2));
+              lv = clamp(lv, 0, 1.6);
+              const R = 27 * k * (0.7 + 0.3 * lv);
+              ctx.globalAlpha = clamp(lv * 0.75, 0, 1);
+              ctx.drawImage(b.c < 0 ? BLOOM : BLOOMC[b.c], x - R, y - R, R * 2, R * 2);
+              ctx.globalAlpha = clamp(lv, 0, 1);
+              const r = 3.4 * k;
+              ctx.drawImage(CORE, x - r, y - r, r * 2, r * 2);
+              if (lv > 1.05) {
+                const G = 14 * k * (lv - 0.9);
+                ctx.globalAlpha = clamp(lv - 1, 0, 0.8);
+                ctx.drawImage(GL, x - G, y - G, G * 2, G * 2);
+              }
+            }
+          }
+          ctx.globalAlpha = 1;
+          ctx.globalCompositeOperation = "source-over";
+          ctx.restore();
+          drawSnow(ctx, env, flakes, dt, t);
+        },
+        event(name, t) { waveAt = t; },
+      };
+    },
+  };
 
-          const cx = w * 0.5, cy = h * 0.8;
-          const rx = Math.min(w * 0.22, h * 0.4), ry = rx * 0.24;
+  // ---- Schlittenfahrt: big moon, snowy forest in layers; a sleigh with reindeer flies by with a golden trail ----
+  SCENES.sleigh = {
+    label: "Schlittenfahrt",
+    dim: 0.03,
+    parallax: "layers",
+    create(ctx, env) {
+      let sky, mount, forest, ground, stars, flakes, glitter, ride, nextRide, dust, ribbon, chimney, puffs;
+      const DUST = glowSprite("255,215,130", [[0, 1], [0.2, 0.5], [1, 0]], 32);
+      const GLINT = glintSprite("235,242,255", 32);
+      const BELL = glintSprite("255,220,140", 32);
+      const SMOKE = glowSprite("170,180,205", [[0, 0.45], [0.5, 0.18], [1, 0]]);
+      function deer(x, y, ph) {
+        ctx.beginPath();
+        ctx.ellipse(x, y, 0.44, 0.17, -0.05, 0, TAU);
+        ctx.ellipse(x + 0.64, y - 0.4, 0.15, 0.075, 0.4, 0, TAU);
+        ctx.fill();
+        ctx.lineWidth = 0.13;
+        ctx.beginPath();
+        ctx.moveTo(x + 0.3, y - 0.05);
+        ctx.quadraticCurveTo(x + 0.45, y - 0.2, x + 0.55, y - 0.36);
+        ctx.stroke();
+        ctx.lineWidth = 0.035;
+        ctx.beginPath();
+        for (const dx of [0, -0.08]) {
+          ctx.moveTo(x + 0.56 + dx, y - 0.46);
+          ctx.quadraticCurveTo(x + 0.46 + dx, y - 0.66, x + 0.3 + dx, y - 0.8);
+          ctx.moveTo(x + 0.5 + dx, y - 0.6);
+          ctx.lineTo(x + 0.62 + dx, y - 0.74);
+          ctx.moveTo(x + 0.4 + dx, y - 0.72);
+          ctx.lineTo(x + 0.44 + dx, y - 0.88);
+        }
+        ctx.moveTo(x - 0.42, y - 0.06);
+        ctx.lineTo(x - 0.52, y - 0.16);
+        ctx.stroke();
+        ctx.lineWidth = 0.055;
+        ctx.beginPath();
+        for (const [hx, off, bias] of [[0.28, 0, 0.45], [0.2, 0.55, 0.45], [-0.3, Math.PI, -0.35], [-0.36, Math.PI + 0.55, -0.35]]) {
+          const a = Math.sin(ph + off) * 0.8 + bias;
+          const kx = x + hx + Math.sin(a) * 0.21, ky = y + 0.1 + Math.cos(a) * 0.21;
+          const b = a - 0.9 * Math.max(0, Math.sin(ph + off + 1.2));
+          ctx.moveTo(x + hx, y + 0.08);
+          ctx.lineTo(kx, ky);
+          ctx.lineTo(kx + Math.sin(b) * 0.21, ky + Math.cos(b) * 0.21);
+        }
+        ctx.stroke();
+      }
+      // The team in local units (1 = one reindeer body); fill = silhouette color; glints only on the final pass.
+      function team(t, fill, glints) {
+        ctx.fillStyle = ctx.strokeStyle = fill;
+        ctx.lineCap = ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(-1.0, -0.42);
+        ctx.quadraticCurveTo(-1.05, 0.05, -0.85, 0.12);
+        ctx.lineTo(0.22, 0.12);
+        ctx.quadraticCurveTo(0.5, 0.06, 0.52, -0.32);
+        ctx.quadraticCurveTo(0.56, -0.44, 0.44, -0.4);
+        ctx.lineTo(0.3, -0.18);
+        ctx.lineTo(0.06, -0.06);
+        ctx.lineTo(-0.72, -0.06);
+        ctx.lineTo(-0.82, -0.42);
+        ctx.closePath();
+        ctx.fill();
+        ctx.lineWidth = 0.05;
+        ctx.beginPath();
+        ctx.moveTo(-1.08, 0.3);
+        ctx.lineTo(0.38, 0.3);
+        ctx.quadraticCurveTo(0.68, 0.3, 0.62, 0.04);
+        ctx.moveTo(-0.62, 0.12);
+        ctx.lineTo(-0.62, 0.3);
+        ctx.moveTo(0.04, 0.12);
+        ctx.lineTo(0.04, 0.3);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(-0.44, -0.26, 0.22, 0, TAU);
+        ctx.arc(-0.38, -0.57, 0.12, 0, TAU);
+        ctx.arc(-0.86, -0.46, 0.22, 0, TAU);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-0.5, -0.64);
+        ctx.quadraticCurveTo(-0.38, -0.72, -0.25, -0.66);
+        ctx.quadraticCurveTo(-0.45, -0.8, -0.62, -0.9);
+        ctx.closePath();
+        ctx.arc(-0.63, -0.9, 0.05, 0, TAU);
+        ctx.fill();
+        ctx.lineWidth = 0.022;
+        ctx.beginPath();
+        ctx.moveTo(-0.32, -0.34);
+        ctx.quadraticCurveTo(2.2, -0.05, 4.7, -0.12);
+        ctx.stroke();
+        for (let i = 0; i < 4; i++) deer(1.2 + i * 1.15, -0.04 + (i % 2) * 0.08, t * 9 + i * 0.9);
+        if (glints) {
+          ctx.globalCompositeOperation = "lighter";
+          for (let i = 0; i < 4; i++) {
+            ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 14 + i * 1.7);
+            const x = 1.2 + i * 1.15 + 0.32, y = -0.12 + (i % 2) * 0.08;
+            ctx.drawImage(BELL, x - 0.14, y - 0.14, 0.28, 0.28);
+          }
+          ctx.globalAlpha = 1;
+          ctx.globalCompositeOperation = "source-over";
+        }
+      }
+      function rideAt(r, u) {
+        const P = r.pts, v = 1 - u;
+        const x = v * v * v * P[0][0] + 3 * v * v * u * P[1][0] + 3 * v * u * u * P[2][0] + u * u * u * P[3][0];
+        const y = v * v * v * P[0][1] + 3 * v * v * u * P[1][1] + 3 * v * u * u * P[2][1] + u * u * u * P[3][1];
+        const dx = 3 * v * v * (P[1][0] - P[0][0]) + 6 * v * u * (P[2][0] - P[1][0]) + 3 * u * u * (P[3][0] - P[2][0]);
+        const dy = 3 * v * v * (P[1][1] - P[0][1]) + 6 * v * u * (P[2][1] - P[1][1]) + 3 * u * u * (P[3][1] - P[2][1]);
+        return [x, y, dx, dy];
+      }
+      function startRide(t) {
+        const { w, h } = env;
+        const dir = Math.random() < 0.5 ? 1 : -1;
+        const X = (f) => (dir > 0 ? f * w : (1 - f) * w);
+        ride = { start: t, dur: rnd(9, 13), dir, pts: [[X(-0.22), h * rnd(0.42, 0.55)], [X(0.3), h * rnd(0.05, 0.25)], [X(0.7), h * rnd(0.1, 0.35)], [X(1.25), h * rnd(0.15, 0.35)]] };
+        ribbon = [];
+      }
+      return {
+        resize() {
+          const { w, h, S } = env;
+          const k = Math.max(S, 0.6);
+          const m = Math.round(30 * k);
+          const ru = (x) => (x + m) / (w + 2 * m);
+          sky = parLayer(env, m);
+          let g = sky.g;
+          g.fillStyle = vgrad(g, -m, h, [[0, "#02050f"], [0.5, "#081232"], [0.8, "#16284f"], [1, "#22375e"]]);
+          g.fillRect(-m, -m, w + 2 * m, h + 2 * m);
+          drawMoon(g, w * 0.7, h * 0.27, Math.min(w, h) * 0.12);
+          stars = makeStars(env, Math.round((w * h) / 1800), h * 0.75);
+
+          mount = parLayer(env, m);
+          g = mount.g;
+          fillRidge(g, w, h, ridge(0.55), h * 0.72, h * 0.22, vgrad(g, h * 0.5, h * 0.75, [[0, "#8396bf"], [0.4, "#3b4c74"], [1, "#1a2542"]]), (u) => 0.6 + 0.4 * Math.sin(u * 5 + 1), -m, w + m);
+          fillRidge(g, w, h, ridge(0.5), h * 0.76, h * 0.1, vgrad(g, h * 0.66, h * 0.78, [[0, "#2c3c61"], [1, "#151f38"]]), null, -m, w + m);
+          g.fillStyle = vgrad(g, h * 0.66, h * 0.82, [[0, "rgba(170,190,230,0)"], [0.6, "rgba(170,190,230,0.1)"], [1, "rgba(170,190,230,0)"]]);
+          g.fillRect(-m, h * 0.66, w + 2 * m, h * 0.16);
+
+          forest = parLayer(env, m);
+          g = forest.g;
+          const fr = ridge(0.45);
+          const fy = (x) => h * 0.86 - h * 0.05 * ridgeAt(fr, ru(x));
+          fillRidge(g, w, h, fr, h * 0.86, h * 0.05, vgrad(g, h * 0.8, h, [[0, "#5d719b"], [1, "#1e2a46"]]), null, -m, w + m);
+          const xs = [];
+          for (let x = -m; x < w + m; x += rnd(10, 22) * k) xs.push(x);
+          xs.sort(() => Math.random() - 0.5);
+          for (const x of xs) snowyFir(g, x, fy(x) + 4 * k, h * rnd(0.06, 0.13), { lit: 1, dark: "#0a1a18", light: "#1b3a33", snow: 0.9 });
+
+          ground = parLayer(env, m);
+          g = ground.g;
+          const gr = ridge(0.4);
+          const gy = (x) => h * 1.0 - h * 0.2 * ridgeAt(gr, ru(x)) * (1 - ru(x) * 0.8);
+          fillRidge(g, w, h, gr, h * 1.0, h * 0.2, vgrad(g, h * 0.78, h, [[0, "#9aabcf"], [0.2, "#5d719b"], [1, "#24314f"]]), (u) => 1 - u * 0.8, -m, w + m);
+          // log cabin with a warm window and chimney
+          const cx = w * 0.2, cy = gy(w * 0.2) + 6 * k, cw = 60 * k, ch = 36 * k;
+          g.fillStyle = "#1e1410";
+          g.fillRect(cx, cy - ch, cw, ch);
+          g.strokeStyle = "rgba(0,0,0,0.35)";
+          g.lineWidth = 1;
+          for (let yy = cy - ch + 5 * k; yy < cy; yy += 5 * k) { g.beginPath(); g.moveTo(cx, yy); g.lineTo(cx + cw, yy); g.stroke(); }
+          g.fillStyle = "#140c09";
+          g.fillRect(cx + cw * 0.7, cy - ch - 26 * k, 8 * k, 20 * k);
+          chimney = { x: cx + cw * 0.7 + 4 * k, y: cy - ch - 27 * k, next: 0 };
+          g.fillStyle = "#120c0a";
+          g.beginPath();
+          g.moveTo(cx - 8 * k, cy - ch);
+          g.lineTo(cx + cw / 2, cy - ch - 26 * k);
+          g.lineTo(cx + cw + 8 * k, cy - ch);
+          g.fill();
+          g.strokeStyle = "#e6edf8";
+          g.lineWidth = 5 * k;
+          g.lineCap = "round";
+          g.beginPath();
+          g.moveTo(cx - 8 * k, cy - ch);
+          g.lineTo(cx + cw / 2, cy - ch - 26 * k);
+          g.lineTo(cx + cw + 8 * k, cy - ch);
+          g.stroke();
+          g.globalCompositeOperation = "lighter";
+          g.drawImage(WARM_GLOW, cx + cw * 0.18 - 40 * k, cy - ch * 0.6 - 40 * k, 80 * k, 80 * k);
+          g.drawImage(WARM_GLOW, cx + cw * 0.62 - 40 * k, cy - ch * 0.6 - 40 * k, 80 * k, 80 * k);
+          g.globalCompositeOperation = "source-over";
+          g.fillStyle = "#ffcf75";
+          g.fillRect(cx + cw * 0.12, cy - ch * 0.72, 11 * k, 11 * k);
+          g.fillRect(cx + cw * 0.56, cy - ch * 0.72, 11 * k, 11 * k);
+          g.fillStyle = "rgba(80,40,10,0.7)";
+          g.fillRect(cx + cw * 0.12 + 5 * k, cy - ch * 0.72, 1.2 * k, 11 * k);
+          g.fillRect(cx + cw * 0.56 + 5 * k, cy - ch * 0.72, 1.2 * k, 11 * k);
+          snowyFir(g, w * 0.04, gy(w * 0.04) + 10 * k, h * 0.62, { lit: 1, wide: 0.5, dark: "#04110b", light: "#0f2f1f" });
+          snowyFir(g, w * 0.12, gy(w * 0.12) + 10 * k, h * 0.4, { lit: 1, dark: "#04110b", light: "#0f2f1f" });
+          snowyFir(g, w * 0.33, gy(w * 0.33) + 8 * k, h * 0.26, { lit: 1, dark: "#04110b", light: "#0f2f1f" });
+          glitter = Array.from({ length: Math.round((w * h) / 7000) }, () => { const x = rnd(-m, w + m); return { x, y: gy(x) + rnd(3, h * 0.12), sp: rnd(0.4, 1.6), ph: rnd(TAU), s: rnd(4, 10) * k }; });
+          flakes = makeSnow(env, 5200);
+          dust = [];
+          ribbon = [];
+          puffs = [];
+          ride = null;
+          nextRide = 1;
+        },
+        draw(dt, t) {
+          const { w, h, S } = env;
+          const k = Math.max(S, 0.6);
+          const m = sky.m;
+          drawPar(ctx, env, sky, 0.05);
+          const [sx, sy] = parOff(env, 0.05, m);
+          ctx.save();
+          ctx.translate(sx, sy);
+          drawStars(ctx, stars, t);
+          ctx.restore();
+          drawPar(ctx, env, mount, 0.15);
+          drawPar(ctx, env, forest, 0.4);
+
+          if (!ride && t > nextRide) startRide(t);
+          if (ride) {
+            const u = (t - ride.start) / ride.dur;
+            if (u > 1) { ride = null; nextRide = t + rnd(8, 16); }
+            else {
+              const [x, y, dx, dy] = rideAt(ride, u);
+              const yy = y + Math.sin(t * 4) * 4 * k;
+              const s = 46 * k;
+              const tilt = Math.atan2(dy, Math.abs(dx)) * 0.7;
+              const back = [x - Math.cos(tilt) * ride.dir * s * 1.05, yy - Math.sin(tilt) * s * 1.05 + s * 0.2];
+              ribbon.push(back);
+              if (ribbon.length > 70) ribbon.shift();
+              for (let i = 0; i < 3; i++) dust.push({ x: back[0] + rnd(-4, 4) * k, y: back[1] + rnd(-4, 4) * k, vx: rnd(-0.4, 0.4), vy: rnd(-0.2, 0.4), life: 0, max: rnd(90, 170), ph: rnd(TAU) });
+              ctx.save();
+              ctx.translate(x, yy);
+              ctx.scale(ride.dir, 1);
+              ctx.rotate(tilt);
+              ctx.scale(s, s);
+              ctx.save();
+              ctx.translate(-0.025, -0.035);
+              team(t, "rgba(190,210,255,0.55)", false);
+              ctx.restore();
+              team(t, "#030612", true);
+              ctx.restore();
+            }
+          }
+          ctx.globalCompositeOperation = "lighter";
+          for (let i = 1; i < ribbon.length; i++) {
+            const q = i / ribbon.length;
+            ctx.strokeStyle = `rgba(255,205,120,${(q * 0.35).toFixed(3)})`;
+            ctx.lineWidth = q * 5 * k;
+            ctx.beginPath();
+            ctx.moveTo(ribbon[i - 1][0], ribbon[i - 1][1]);
+            ctx.lineTo(ribbon[i][0], ribbon[i][1]);
+            ctx.stroke();
+          }
+          if (!ride && ribbon.length) ribbon.shift();
+          for (let i = dust.length - 1; i >= 0; i--) {
+            const p = dust[i];
+            p.life += dt;
+            if (p.life > p.max) { dust.splice(i, 1); continue; }
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.vy += 0.004 * dt;
+            const q = 1 - p.life / p.max;
+            const R = (1.5 + 4 * q) * k;
+            ctx.globalAlpha = q * (0.55 + 0.45 * Math.sin(p.life * 0.5 + p.ph));
+            ctx.drawImage(DUST, p.x - R, p.y - R, R * 2, R * 2);
+          }
+          ctx.globalAlpha = 1;
+          ctx.globalCompositeOperation = "source-over";
+
+          drawPar(ctx, env, ground, 1);
+          const [gx, gy] = parOff(env, 1, m);
+          chimney.next -= dt;
+          if (chimney.next <= 0) { chimney.next = rnd(14, 22); puffs.push({ x: chimney.x, y: chimney.y, life: 0, max: rnd(220, 320), ph: rnd(TAU) }); }
+          for (let i = puffs.length - 1; i >= 0; i--) {
+            const p = puffs[i];
+            p.life += dt;
+            if (p.life > p.max) { puffs.splice(i, 1); continue; }
+            p.y -= 0.22 * dt;
+            p.x += (0.12 + Math.sin(t * 0.8 + p.ph) * 0.08) * dt;
+            const q = p.life / p.max;
+            const R = (5 + q * 30) * k;
+            ctx.globalAlpha = 0.3 * Math.sin(Math.min(1, q * 4) * Math.PI / 2) * (1 - q);
+            ctx.drawImage(SMOKE, p.x + gx - R, p.y + gy - R, R * 2, R * 2);
+          }
+          ctx.globalAlpha = 1;
+          drawGlitter(ctx, glitter, t, GLINT, gx, gy);
+          drawSnow(ctx, env, flakes, dt, t);
+        },
+        event(name, t) { if (!ride) startRide(t); },
+      };
+    },
+  };
+
+  // ---- Kerzenschein: four Advent candles at the sides with layered, flickering flames; one more lit each Advent Sunday ----
+  SCENES.advent = {
+    label: "Kerzenschein",
+    dim: 0,
+    parallax: "layers",
+    create(ctx, env) {
+      let bg, bokeh, deco, candles, motes, gustAt = -100, nextGust = 6;
+      const FLAME_GLOW = glowSprite("255,150,60", [[0, 1], [0.15, 0.55], [0.45, 0.15], [1, 0]], 128);
+      const HALO = glowSprite("255,220,150", [[0, 1], [0.3, 0.45], [1, 0]], 64);
+      function candleBody(g, c) {
+        const { x, base, cw, ch, lit } = c;
+        const top = base - ch;
+        const gr = g.createLinearGradient(x - cw / 2, 0, x + cw / 2, 0);
+        gr.addColorStop(0, "#3d050c");
+        gr.addColorStop(0.25, "#8f1222");
+        gr.addColorStop(0.42, "#c32a3c");
+        gr.addColorStop(0.55, "#a91b2e");
+        gr.addColorStop(1, "#4a0710");
+        g.fillStyle = gr;
+        g.fillRect(x - cw / 2, top, cw, ch + 40);
+        if (lit) {
+          g.save();
+          g.beginPath();
+          g.rect(x - cw / 2, top, cw, ch);
+          g.clip();
+          g.globalCompositeOperation = "lighter";
+          const gl = g.createLinearGradient(0, top, 0, top + cw * 1.8);
+          gl.addColorStop(0, "rgba(255,120,60,0.6)");
+          gl.addColorStop(1, "rgba(255,120,60,0)");
+          g.fillStyle = gl;
+          g.fillRect(x - cw / 2, top, cw, cw * 1.8);
+          g.restore();
+        }
+        g.fillStyle = lit ? "#6e0b17" : "#b52234";
+        g.beginPath();
+        g.ellipse(x, top, cw / 2, cw * 0.16, 0, 0, TAU);
+        g.fill();
+        if (lit) {
+          g.strokeStyle = "rgba(255,170,130,0.7)";
+          g.lineWidth = cw * 0.05;
+          g.beginPath();
+          g.ellipse(x, top, cw / 2 - cw * 0.03, cw * 0.14, 0, Math.PI * 0.05, Math.PI * 0.95);
+          g.stroke();
+          for (let d = 0; d < 3; d++) {
+            const dx = x + rnd(-0.42, 0.42) * cw, len = rnd(0.25, 0.9) * cw, dw = cw * rnd(0.08, 0.13);
+            g.fillStyle = "#c22a3c";
+            g.beginPath();
+            g.moveTo(dx - dw / 2, top);
+            g.lineTo(dx - dw / 2, top + len);
+            g.arc(dx, top + len, dw / 2, Math.PI, 0, true);
+            g.lineTo(dx + dw / 2, top);
+            g.fill();
+            g.fillStyle = "rgba(255,180,160,0.35)";
+            g.fillRect(dx - dw * 0.3, top, dw * 0.18, len);
+          }
+        }
+        g.strokeStyle = "#140a06";
+        g.lineWidth = cw * 0.05;
+        g.lineCap = "round";
+        g.beginPath();
+        g.moveTo(x, top);
+        g.quadraticCurveTo(x + cw * 0.02, top - cw * 0.12, x + (lit ? cw * 0.06 : 0.01), top - cw * 0.2);
+        g.stroke();
+      }
+      function orangeSlice(g, x, y, r) {
+        g.fillStyle = "#b4500f";
+        g.beginPath();
+        g.arc(x, y, r, 0, TAU);
+        g.fill();
+        g.fillStyle = "#e3801f";
+        g.beginPath();
+        g.arc(x, y, r * 0.86, 0, TAU);
+        g.fill();
+        g.strokeStyle = "rgba(255,210,140,0.8)";
+        g.lineWidth = r * 0.06;
+        g.beginPath();
+        for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU; g.moveTo(x, y); g.lineTo(x + Math.cos(a) * r * 0.82, y + Math.sin(a) * r * 0.82); }
+        g.stroke();
+        g.fillStyle = "rgba(255,225,170,0.8)";
+        g.beginPath();
+        g.arc(x, y, r * 0.12, 0, TAU);
+        g.fill();
+      }
+      function strawStar(g, x, y, r, rot) {
+        starPath(g, x, y, r, 0.42, rot);
+        const gr = g.createRadialGradient(x, y - r * 0.3, 0, x, y, r);
+        gr.addColorStop(0, "#fff3c0");
+        gr.addColorStop(1, "#c8942a");
+        g.fillStyle = gr;
+        g.fill();
+        g.strokeStyle = "rgba(255,240,190,0.7)";
+        g.lineWidth = r * 0.06;
+        g.stroke();
+      }
+      function flame(c, t, gust, ox, oy) {
+        const x = c.x + c.cw * 0.06 + ox, y = c.top - c.cw * 0.2 + oy;
+        const n = Math.sin(t * 7.3 + c.ph) * 0.5 + Math.sin(t * 13.1 + c.ph * 2) * 0.3 + Math.sin(t * 23.7 + c.ph * 3) * 0.2;
+        const fh = c.cw * (1.35 + 0.09 * n + 0.3 * gust);
+        const fw = c.cw * 0.21 * (1 - 0.15 * gust);
+        const sway = (Math.sin(t * 1.7 + c.ph) * 0.06 + n * 0.03 + gust * Math.sin(t * 9 + c.ph) * 0.14) * c.cw;
+        const shape = (sc) => {
+          const h2 = fh * sc, w2 = fw * sc, tx = x + sway * sc, ty = y - h2;
+          ctx.beginPath();
+          ctx.moveTo(tx, ty);
+          ctx.bezierCurveTo(x + w2 * 1.15 + sway * 0.4, y - h2 * 0.45, x + w2, y + w2 * 0.3, x, y + w2 * 0.35);
+          ctx.bezierCurveTo(x - w2, y + w2 * 0.3, x - w2 * 1.15 + sway * 0.4, y - h2 * 0.45, tx, ty);
+        };
+        ctx.globalCompositeOperation = "lighter";
+        shape(1.2);
+        let gr = ctx.createRadialGradient(x, y - fh * 0.35, 0, x, y - fh * 0.35, fh);
+        gr.addColorStop(0, "rgba(255,170,60,0.55)");
+        gr.addColorStop(0.6, "rgba(255,110,30,0.3)");
+        gr.addColorStop(1, "rgba(255,80,20,0)");
+        ctx.fillStyle = gr;
+        ctx.fill();
+        shape(0.8);
+        gr = ctx.createRadialGradient(x, y - fh * 0.28, 0, x, y - fh * 0.3, fh * 0.7);
+        gr.addColorStop(0, "rgba(255,255,240,1)");
+        gr.addColorStop(0.5, "rgba(255,232,160,0.9)");
+        gr.addColorStop(1, "rgba(255,170,60,0)");
+        ctx.fillStyle = gr;
+        ctx.fill();
+        ctx.fillStyle = "rgba(80,120,255,0.35)";
+        ctx.beginPath();
+        ctx.ellipse(x, y + fw * 0.1, fw * 0.55, fw * 0.6, 0, 0, TAU);
+        ctx.fill();
+        ctx.globalAlpha = 0.85;
+        const r = c.cw * 1.1;
+        ctx.drawImage(HALO, x - r, y - fh * 0.45 - r, r * 2, r * 2);
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = "rgba(90,40,10,0.35)";
+        ctx.beginPath();
+        ctx.ellipse(x, y - fw * 0.25, fw * 0.25, fh * 0.12, 0, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = "#ff8a3a";
+        ctx.beginPath();
+        ctx.arc(x, y, c.cw * 0.03, 0, TAU);
+        ctx.fill();
+      }
+      return {
+        resize() {
+          const { w, h, S } = env;
+          const k = Math.max(S, 0.6);
+          const m = Math.round(26 * k);
+          bg = env.layer();
+          const g0 = bg.g;
+          g0.fillStyle = vgrad(g0, 0, h, [[0, "#070403"], [0.6, "#120a06"], [1, "#1c1009"]]);
+          g0.fillRect(0, 0, w, h);
+          bokeh = makeBokehField(env, clamp(Math.round((w * h) / 30000), 16, 56), ["255,170,80", "255,130,60", "255,210,140", "255,190,110"], 18, 70, [0, h * 0.15, w, h * 0.85]);
           const lit = adventCandlesLit();
-          needles(g, cx, cy, rx, ry, k, "back");
-          front = env.layer();
-          // Candles in lighting order around the wreath; earlier candles have burned down more.
-          const spots = [[0.75, false], [2.4, false], [-2.0, true], [-1.1, true]];
-          flames = [];
-          const draw = [];
-          spots.forEach(([a, isBack], i) => {
-            const sc = isBack ? 0.86 : 1;
-            const x = cx + Math.cos(a) * rx * 0.92, base = cy + Math.sin(a) * ry * 0.92 - 6 * k;
-            const cw = rx * 0.1 * sc;
+          const cw = clamp(w * 0.04, 34 * k, 70 * k);
+          const spots = [[w * 0.075, h * 0.98, 0.44], [w * 0.165, h * 1.01, 0.4], [w * 0.835, h * 1.01, 0.4], [w * 0.925, h * 0.98, 0.44]];
+          candles = spots.map(([x, base, hh], i) => {
             const isLit = i < lit;
-            const ch = h * 0.16 * sc * (isLit ? 1 - 0.1 * (lit - 1 - i) : 1);
-            draw.push({ g: isBack ? back.g : front.g, x, base, cw, ch, isLit, y: base });
-            if (isLit) flames.push({ x: x + cw * 0.02, y: base - ch - cw * 0.12, cw, sc, ph: rnd(TAU) });
+            const ch = h * hh * (isLit ? 1 - 0.1 * (lit - 1 - i) : 1);
+            return { x, base, cw: cw * (i === 1 || i === 2 ? 0.92 : 1), ch, top: base - ch, lit: isLit, ph: rnd(TAU) };
           });
-          draw.filter((d) => d.g === back.g).sort((a, b) => a.y - b.y).forEach((d) => candle(d.g, d.x, d.base, d.cw, d.ch, d.isLit));
-          g = front.g;
-          needles(g, cx, cy, rx, ry, k, "front");
-          draw.filter((d) => d.g === front.g).forEach((d) => candle(d.g, d.x, d.base, d.cw, d.ch, d.isLit));
-          motes = Array.from({ length: 40 }, () => ({ x: rnd(w), y: rnd(h), vy: rnd(0.04, 0.15), r: rnd(1, 2.5) * k, ph: rnd(TAU) }));
+          deco = parLayer(env, m);
+          const g = deco.g;
+          for (const c of candles) candleBody(g, c);
+          // greenery, oranges, straw stars and berries around the candle feet
+          for (const side of [0, 1]) {
+            const x0 = side ? w * 1.02 : -w * 0.02;
+            for (let i = 0; i < 9; i++) {
+              const ang = side ? Math.PI + rnd(-0.45, 0.15) : rnd(-0.15, 0.45);
+              needleBranch(g, x0, h * rnd(0.8, 0.97), ang, w * rnd(0.14, 0.24), 6 * k, i < 3 ? 0 : 1, k, null, null);
+            }
+            const cxs = side ? [w * 0.8, w * 0.88, w * 0.96] : [w * 0.04, w * 0.12, w * 0.2];
+            for (const cx of cxs) orangeSlice(g, cx + rnd(-10, 10) * k, h * rnd(0.8, 0.86), rnd(19, 26) * k);
+            for (let i = 0; i < 4; i++) strawStar(g, (side ? w * rnd(0.76, 0.98) : w * rnd(0.02, 0.24)), h * rnd(0.77, 0.86), rnd(14, 22) * k, rnd(TAU));
+            for (let i = 0; i < 10; i++) {
+              const bx = side ? w * rnd(0.76, 1) : w * rnd(0, 0.24), by = h * rnd(0.8, 0.89);
+              g.fillStyle = "#a10f22";
+              g.beginPath();
+              g.arc(bx, by, 3.2 * k, 0, TAU);
+              g.fill();
+              g.fillStyle = "rgba(255,200,200,0.6)";
+              g.beginPath();
+              g.arc(bx - k, by - k, 0.9 * k, 0, TAU);
+              g.fill();
+            }
+          }
+          motes = Array.from({ length: 50 }, () => ({ x: rnd(w), y: rnd(h), vy: rnd(0.04, 0.15), r: rnd(1, 2.5) * k, ph: rnd(TAU) }));
         },
         draw(dt, t) {
           const { w, h } = env;
-          ctx.drawImage(back.c, 0, 0, w, h);
-          ctx.drawImage(front.c, 0, 0, w, h);
+          const m = deco.m;
+          if (t > nextGust) { gustAt = t; nextGust = t + rnd(7, 14); }
+          const ga = t - gustAt;
+          const gust = ga > 0 && ga < 1.6 ? Math.sin((ga / 1.6) * Math.PI) : 0;
+          ctx.drawImage(bg.c, 0, 0, w, h);
+          const [bx, by] = parOff(env, 0.25, m);
+          drawBokehField(ctx, env, bokeh, dt, t, bx, by);
+          const [ox, oy] = parOff(env, 1, m);
+          // warm room light around each burning candle
           ctx.globalCompositeOperation = "lighter";
-          for (const f of flames) {
-            const flick = 0.85 + 0.1 * Math.sin(t * 9 + f.ph) + 0.05 * Math.sin(t * 23 + f.ph * 2);
-            const R = h * 0.4 * f.sc;
-            ctx.globalAlpha = 0.85 * flick;
-            ctx.drawImage(FLAME_GLOW, f.x - R, f.y - R * 0.95, R * 2, R * 2);
-            const r = f.cw * 2.4;
-            ctx.globalAlpha = 0.8 * flick;
-            ctx.drawImage(FLAME_CORE, f.x - r, f.y - f.cw * 1.2 - r, r * 2, r * 2);
+          for (const c of candles) {
+            if (!c.lit) continue;
+            const flick = 0.85 + 0.1 * Math.sin(t * 9 + c.ph) + 0.05 * Math.sin(t * 23 + c.ph * 2) - gust * 0.15;
+            const R = h * 0.75;
+            ctx.globalAlpha = 0.6 * flick;
+            ctx.drawImage(FLAME_GLOW, c.x + ox - R, c.top + oy - R, R * 2, R * 2);
           }
-          for (const m of motes) {
-            m.y -= m.vy * dt;
-            m.x += Math.sin(t * 0.5 + m.ph) * 0.08 * dt;
-            if (m.y < -5) { m.y = h + 5; m.x = rnd(w); }
-            ctx.globalAlpha = 0.25 + 0.2 * Math.sin(t * 1.5 + m.ph);
-            ctx.drawImage(GOLD_GLOW, m.x - m.r, m.y - m.r, m.r * 2, m.r * 2);
+          for (const p of motes) {
+            p.y -= p.vy * dt;
+            p.x += Math.sin(t * 0.5 + p.ph) * 0.08 * dt;
+            if (p.y < -5) { p.y = h + 5; p.x = rnd(w); }
+            ctx.globalAlpha = 0.25 + 0.2 * Math.sin(t * 1.5 + p.ph);
+            ctx.drawImage(GOLD_GLOW, p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
           }
           ctx.globalAlpha = 1;
-          for (const f of flames) {
-            const fh = f.cw * 2.6 * (1 + 0.07 * Math.sin(t * 11 + f.ph) + 0.05 * Math.sin(t * 17.3 + f.ph * 1.7));
-            const fw = f.cw * 0.4;
-            const sway = Math.sin(t * 2.1 + f.ph) * f.cw * 0.08 + Math.sin(t * 5.7 + f.ph) * f.cw * 0.04;
-            const x = f.x, y = f.y;
-            const tx = x + sway, ty = y - fh;
+          ctx.globalCompositeOperation = "source-over";
+          drawPar(ctx, env, deco, 1);
+          for (const c of candles) if (c.lit) flame(c, t, gust, ox, oy);
+        },
+        event(name, t) { gustAt = t; },
+      };
+    },
+  };
+
+  // ---- Feuerwerk: rockets over a city at night; peony, chrysanthemum, willow, ring and crackle bursts ----
+  SCENES.fireworks = {
+    label: "Feuerwerk",
+    dim: 0,
+    parallax: "layers",
+    create(ctx, env) {
+      let sky, city, stars, rockets, sparks, crackles, flashes, smoke, next;
+      const PALETTE = ["255,80,80", "255,190,70", "120,220,255", "170,120,255", "120,255,150", "255,120,220", "255,240,200"];
+      const sprites = {};
+      const spr = (rgb) => sprites[rgb] || (sprites[rgb] = glowSprite(rgb, [[0, 1], [0.2, 0.6], [0.5, 0.12], [1, 0]], 32));
+      const FLASH = glowSprite("255,235,210", [[0, 0.5], [0.3, 0.2], [1, 0]], 128);
+      const SMOKE = glowSprite("150,150,175", [[0, 0.35], [0.5, 0.15], [1, 0]]);
+      const CRACK = glintSprite("255,250,235", 32);
+      function launch(delay = 0) {
+        const { w, h, S } = env;
+        const k = Math.max(S, 0.6);
+        const g = 0.06 * k;
+        const y0 = h * 0.97, apex = h * rnd(0.1, 0.4);
+        rockets.push({ x: w * rnd(0.12, 0.88), y: y0, vx: rnd(-0.6, 0.6) * k, vy: -Math.sqrt(2 * g * (y0 - apex)), g, wait: delay });
+      }
+      function explode(r) {
+        const k = Math.max(env.S, 0.6);
+        const roll = Math.random();
+        const type = roll < 0.3 ? "peony" : roll < 0.55 ? "chrys" : roll < 0.7 ? "willow" : roll < 0.85 ? "ring" : "crackle";
+        const colA = type === "willow" ? "255,200,110" : pick(PALETTE);
+        const colB = Math.random() < 0.35 ? pick(PALETTE) : colA;
+        const n = type === "ring" ? 70 : Math.round(rnd(90, 150));
+        const v0 = rnd(4.5, 7) * k * (type === "willow" ? 0.8 : 1);
+        const tilt = rnd(0.35, 1), rot = rnd(TAU);
+        for (let i = 0; i < n && sparks.length < 2200; i++) {
+          let vx, vy;
+          if (type === "ring") {
+            const a = (i / n) * TAU;
+            const cx = Math.cos(a) * v0, cy = Math.sin(a) * v0 * tilt;
+            vx = cx * Math.cos(rot) - cy * Math.sin(rot);
+            vy = cx * Math.sin(rot) + cy * Math.cos(rot);
+          } else {
+            const a = rnd(TAU), s = v0 * Math.pow(Math.random(), 0.35);
+            vx = Math.cos(a) * s;
+            vy = Math.sin(a) * s;
+          }
+          sparks.push({
+            x: r.x, y: r.y, vx, vy, life: 0,
+            max: type === "willow" ? rnd(150, 220) : rnd(60, 110),
+            col: i % 2 ? colA : colB,
+            drag: type === "willow" ? 0.965 : 0.975,
+            grav: (type === "willow" ? 0.03 : 0.045) * k,
+            tl: type === "chrys" || type === "willow" ? 5 : 2,
+            crackle: type === "crackle",
+          });
+        }
+        flashes.push({ x: r.x, y: r.y, life: 0, col: colA });
+        for (let i = 0; i < 5; i++) smoke.push({ x: r.x + rnd(-40, 40) * k, y: r.y + rnd(-30, 30) * k, r: rnd(30, 70) * k, life: 0, max: rnd(300, 500), vx: rnd(0.05, 0.2) });
+      }
+      return {
+        resize() {
+          const { w, h, S } = env;
+          const k = Math.max(S, 0.6);
+          const m = Math.round(24 * k);
+          sky = parLayer(env, m);
+          let g = sky.g;
+          g.fillStyle = vgrad(g, -m, h, [[0, "#02030a"], [0.6, "#070b1c"], [1, "#141a36"]]);
+          g.fillRect(-m, -m, w + 2 * m, h + 2 * m);
+          stars = makeStars(env, Math.round((w * h) / 5000), h * 0.6);
+          city = parLayer(env, m);
+          g = city.g;
+          let x = -m;
+          while (x < w + m) {
+            const bw = rnd(28, 90) * k, bh = h * rnd(0.06, 0.24);
+            const top = h - bh;
+            g.fillStyle = "#04050b";
+            g.fillRect(x, top, bw - 1, bh + 2);
+            if (Math.random() < 0.15) { g.fillRect(x + bw * 0.45, top - bh * 0.3, bw * 0.08, bh * 0.3); g.fillStyle = "rgba(255,60,60,0.9)"; g.fillRect(x + bw * 0.46, top - bh * 0.3 - 2 * k, 2 * k, 2 * k); }
+            const ws = 4.5 * k;
+            for (let wy = top + ws; wy < h - ws; wy += ws * 2.2) {
+              for (let wx = x + ws; wx < x + bw - ws * 1.5; wx += ws * 1.9) {
+                if (Math.random() < 0.25) { g.fillStyle = `rgba(${pick(["255,205,140", "255,225,170", "170,210,255"])},${rnd(0.15, 0.6).toFixed(2)})`; g.fillRect(wx, wy, ws * 0.9, ws * 1.2); }
+              }
+            }
+            x += bw;
+          }
+          rockets = [];
+          sparks = [];
+          crackles = [];
+          flashes = [];
+          smoke = [];
+          next = 0.5;
+          // start with two bursts already in the sky
+          for (let i = 0; i < 2; i++) explode({ x: w * rnd(0.25, 0.75), y: h * rnd(0.15, 0.35) });
+          for (const p of sparks) { p.life = 12; p.x += p.vx * 10; p.y += p.vy * 10; }
+          flashes.length = 0;
+        },
+        draw(dt, t) {
+          const { w, h, S } = env;
+          const k = Math.max(S, 0.6);
+          const m = sky.m;
+          drawPar(ctx, env, sky, 0.05);
+          const [sx, sy] = parOff(env, 0.05, m);
+          ctx.save();
+          ctx.translate(sx, sy);
+          drawStars(ctx, stars, t, 0.6);
+          ctx.restore();
+          if (t > next) { next = t + rnd(0.6, 1.8); launch(); if (Math.random() < 0.25) launch(rnd(5, 20)); }
+          ctx.globalCompositeOperation = "lighter";
+          for (let i = flashes.length - 1; i >= 0; i--) {
+            const f = flashes[i];
+            f.life += dt;
+            if (f.life > 30) { flashes.splice(i, 1); continue; }
+            const R = h * 0.5;
+            ctx.globalAlpha = 0.5 * (1 - f.life / 30);
+            ctx.drawImage(FLASH, f.x - R, f.y - R, R * 2, R * 2);
+          }
+          ctx.globalAlpha = 1;
+          ctx.globalCompositeOperation = "source-over";
+          for (let i = smoke.length - 1; i >= 0; i--) {
+            const p = smoke[i];
+            p.life += dt;
+            if (p.life > p.max) { smoke.splice(i, 1); continue; }
+            p.x += p.vx * dt;
+            p.y -= 0.03 * dt;
+            const q = p.life / p.max;
+            ctx.globalAlpha = 0.25 * Math.sin(q * Math.PI);
+            const R = p.r * (1 + q);
+            ctx.drawImage(SMOKE, p.x - R, p.y - R, R * 2, R * 2);
+          }
+          ctx.globalAlpha = 1;
+          ctx.globalCompositeOperation = "lighter";
+          ctx.lineCap = "round";
+          for (let i = rockets.length - 1; i >= 0; i--) {
+            const r = rockets[i];
+            if (r.wait > 0) { r.wait -= dt; continue; }
+            r.x += r.vx * dt;
+            r.y += r.vy * dt;
+            r.vy += r.g * dt;
+            ctx.strokeStyle = "rgba(255,210,150,0.8)";
+            ctx.lineWidth = 1.6 * k;
             ctx.beginPath();
-            ctx.moveTo(tx, ty);
-            ctx.bezierCurveTo(x + fw * 1.1 + sway * 0.3, y - fh * 0.45, x + fw, y, x, y);
-            ctx.bezierCurveTo(x - fw, y, x - fw * 1.1 + sway * 0.3, y - fh * 0.45, tx, ty);
-            const gr = ctx.createRadialGradient(x, y - fh * 0.25, 0, x, y - fh * 0.3, fh * 0.75);
-            gr.addColorStop(0, "rgba(255,255,235,1)");
-            gr.addColorStop(0.3, "rgba(255,225,140,0.95)");
-            gr.addColorStop(0.7, "rgba(255,150,50,0.75)");
-            gr.addColorStop(1, "rgba(255,90,20,0)");
+            ctx.moveTo(r.x, r.y);
+            ctx.lineTo(r.x - r.vx * 3, r.y - r.vy * 3);
+            ctx.stroke();
+            if (Math.random() < 0.6) sparks.push({ x: r.x, y: r.y, vx: rnd(-0.3, 0.3), vy: rnd(0, 0.6), life: 0, max: rnd(15, 30), col: "255,190,110", drag: 0.95, grav: 0.02 * k, tl: 1, crackle: false });
+            if (r.vy > -0.4) { explode(r); rockets.splice(i, 1); }
+          }
+          // sparks, batched by color and brightness
+          const paths = new Map();
+          for (let i = sparks.length - 1; i >= 0; i--) {
+            const p = sparks[i];
+            p.life += dt;
+            if (p.life > p.max) { sparks.splice(i, 1); continue; }
+            const d = Math.pow(p.drag, dt);
+            p.vx *= d;
+            p.vy = p.vy * d + p.grav * dt;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            const q = 1 - p.life / p.max;
+            const bucket = Math.min(3, Math.floor(q * 4));
+            const key = p.col + "|" + bucket;
+            let path = paths.get(key);
+            if (!path) { path = []; paths.set(key, path); }
+            path.push(p.x, p.y, p.x - p.vx * p.tl, p.y - p.vy * p.tl);
+            if (q > 0.55 && (i & 3) === 0) { const R = 9 * k * q; ctx.globalAlpha = q * 0.6; ctx.drawImage(spr(p.col), p.x - R, p.y - R, R * 2, R * 2); }
+            if (p.crackle && p.life > p.max * 0.55 && Math.random() < 0.04 * dt) crackles.push({ x: p.x + rnd(-6, 6) * k, y: p.y + rnd(-6, 6) * k, life: 0 });
+          }
+          ctx.globalAlpha = 1;
+          for (const [key, pts] of paths) {
+            const [col, b] = key.split("|");
+            ctx.strokeStyle = `rgba(${col},${(0.3 + b * 0.23).toFixed(2)})`;
+            ctx.lineWidth = (1.5 + b * 0.5) * k;
+            ctx.beginPath();
+            for (let j = 0; j < pts.length; j += 4) { ctx.moveTo(pts[j], pts[j + 1]); ctx.lineTo(pts[j + 2], pts[j + 3]); }
+            ctx.stroke();
+          }
+          for (let i = crackles.length - 1; i >= 0; i--) {
+            const c = crackles[i];
+            c.life += dt;
+            if (c.life > 8) { crackles.splice(i, 1); continue; }
+            const R = 7 * k;
+            ctx.globalAlpha = 1 - c.life / 8;
+            ctx.drawImage(CRACK, c.x - R, c.y - R, R * 2, R * 2);
+          }
+          ctx.globalAlpha = 1;
+          ctx.globalCompositeOperation = "source-over";
+          drawPar(ctx, env, city, 0.6);
+        },
+        // New song: a finale of rockets.
+        event() { for (let i = 0; i < 6; i++) launch(i * 9); },
+      };
+    },
+  };
+
+  // ---- Mondsee: calm lake at night; moon glitter path, rippling reflection, mist and rings on the water ----
+  SCENES.moonlake = {
+    label: "Mondsee",
+    dim: 0.03,
+    create(ctx, env) {
+      let sky, refl, stars, hz, mx, mr, rows, ripples, nextRipple, mist;
+      const MIST = glowSprite("170,190,230", [[0, 0.5], [0.5, 0.2], [1, 0]], 128);
+      return {
+        resize() {
+          const { w, h, S } = env;
+          const k = Math.max(S, 0.6);
+          hz = h * 0.6;
+          mx = w * 0.64;
+          mr = Math.min(w, h) * 0.065;
+          sky = env.layer();
+          let g = sky.g;
+          g.fillStyle = vgrad(g, 0, hz, [[0, "#03060f"], [0.6, "#0a1430"], [1, "#1b2a50"]]);
+          g.fillRect(0, 0, w, hz + 2);
+          for (const s of makeStars(env, Math.round((w * h) / 3000), hz * 0.9)) {
+            g.fillStyle = `rgba(225,232,255,${(s.b * 0.6).toFixed(2)})`;
+            g.fillRect(s.x, s.y, s.r * 0.8, s.r * 0.8);
+          }
+          drawMoon(g, mx, h * 0.2, mr);
+          fillRidge(g, w, hz, ridge(0.55), hz, h * 0.16, "#0d1730", (u) => 0.4 + 0.6 * Math.abs(Math.sin(u * 3 + 0.5)));
+          fillRidge(g, w, hz, ridge(0.5), hz, h * 0.07, "#070c1b");
+          g.fillStyle = "#050a16";
+          for (let x = -10; x < w + 10; x += rnd(6, 16) * k) fir(g, x, hz + 1, h * rnd(0.015, 0.04));
+          // mirror the sky into the water, darker further down
+          refl = env.layer();
+          g = refl.g;
+          g.save();
+          g.translate(0, hz * 2);
+          g.scale(1, -1);
+          g.drawImage(sky.c, 0, 0, w, h);
+          g.restore();
+          g.fillStyle = vgrad(g, hz, h, [[0, "rgba(2,6,16,0.35)"], [1, "rgba(2,5,12,0.85)"]]);
+          g.fillRect(0, hz, w, h - hz);
+          stars = makeStars(env, Math.round((w * h) / 3500), hz * 0.85);
+          rows = [];
+          for (let y = hz + 2; y < h; y += 2 + ((y - hz) / (h - hz)) * 5) rows.push(y);
+          ripples = [];
+          nextRipple = rnd(4, 10);
+          mist = Array.from({ length: 5 }, () => ({ x: rnd(w), w: rnd(0.3, 0.6) * w, v: rnd(0.05, 0.15) * k, a: rnd(0.04, 0.08) }));
+        },
+        draw(dt, t) {
+          const { w, h, S } = env;
+          const k = Math.max(S, 0.6);
+          ctx.drawImage(sky.c, 0, 0, w, h);
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, 0, w, hz);
+          ctx.clip();
+          drawStars(ctx, stars, t, 0.6);
+          ctx.restore();
+          // reflection in wavy horizontal strips
+          const px = env.px;
+          for (let i = 0; i < rows.length; i++) {
+            const y = rows[i], y2 = i + 1 < rows.length ? rows[i + 1] : h;
+            const depth = (y - hz) / (h - hz);
+            const dx = (Math.sin(y * 0.09 + t * 1.3) + 0.6 * Math.sin(y * 0.031 - t * 0.7)) * (1 + depth * 6) * k;
+            ctx.drawImage(refl.c, 0, y * px, refl.c.width, Math.max(1, (y2 - y) * px), dx, y, w, y2 - y + 0.5);
+          }
+          // moon glitter path
+          ctx.globalCompositeOperation = "lighter";
+          for (let i = 0; i < rows.length; i++) {
+            const y = rows[i];
+            const depth = (y - hz) / (h - hz);
+            const spread = mr * 0.7 + (y - hz) * 0.32;
+            for (let j = 0; j < 4; j++) {
+              const ph = i * 12.9898 + j * 78.233;
+              const xo = Math.sin(ph + t * (0.5 + j * 0.2)) * spread;
+              const wd = (4 + (y - hz) * 0.035) * k * (0.4 + 0.6 * Math.abs(Math.sin(ph * 3 + t * 2.1)));
+              ctx.fillStyle = `rgba(230,236,255,${(0.5 * (0.35 + 0.65 * Math.abs(Math.sin(ph * 1.7 + t * 1.9))) * (1 - depth * 0.8)).toFixed(3)})`;
+              ctx.fillRect(mx + xo - wd / 2, y, wd, Math.max(1, 1.1 * k));
+            }
+          }
+          for (const f of mist) {
+            f.x += f.v * dt;
+            if (f.x - f.w > w) f.x = -f.w;
+            ctx.globalAlpha = f.a;
+            ctx.drawImage(MIST, f.x - f.w, hz - h * 0.05, f.w * 2, h * 0.12);
+          }
+          ctx.globalAlpha = 1;
+          ctx.globalCompositeOperation = "source-over";
+          if (t > nextRipple) { nextRipple = t + rnd(8, 18); ripples.push({ x: rnd(w * 0.1, w * 0.9), y: rnd(hz + (h - hz) * 0.15, h * 0.95), t0: t }); }
+          for (let i = ripples.length - 1; i >= 0; i--) {
+            const r = ripples[i];
+            const age = t - r.t0;
+            if (age > 5) { ripples.splice(i, 1); continue; }
+            const persp = 0.25 + ((r.y - hz) / (h - hz)) * 0.15;
+            for (let j = 0; j < 3; j++) {
+              const rad = (age * 26 + j * 12) * k;
+              ctx.strokeStyle = `rgba(200,215,255,${(0.25 * (1 - age / 5)).toFixed(3)})`;
+              ctx.lineWidth = 1 * k;
+              ctx.beginPath();
+              ctx.ellipse(r.x, r.y, rad, rad * persp, 0, 0, TAU);
+              ctx.stroke();
+            }
+          }
+        },
+        event(name, t) { ripples.push({ x: mx + rnd(-80, 80), y: hz + (env.h - hz) * rnd(0.2, 0.5), t0: t }); },
+      };
+    },
+  };
+
+  // ---- Herbstwald: golden-hour forest, light shafts, tumbling maple leaves, gusts of wind ----
+  SCENES.autumn = {
+    label: "Herbstwald",
+    dim: 0.12,
+    create(ctx, env) {
+      let bg, leaves, rays, motes, gustAt = -100, nextGust = 5;
+      const LEAF_COLORS = ["#e8671c", "#d4381c", "#f0a21a", "#b8401a", "#9c5a1e", "#f2c23a"];
+      const LEAVES = LEAF_COLORS.flatMap((col) => [true, false].map((maple) => {
+        const c = document.createElement("canvas");
+        c.width = c.height = 64;
+        const g = c.getContext("2d");
+        g.translate(32, 34);
+        g.beginPath();
+        if (maple) {
+          for (let i = 0; i <= 240; i++) {
+            const a = (i / 240) * TAU;
+            const lobe = Math.abs(Math.cos(a * 2.5));
+            const r = 27 * (0.58 + 0.42 * Math.pow(lobe, 1.6)) * (0.78 + 0.22 * Math.cos(a)) * (1 - 0.06 * Math.abs(Math.sin(a * 22)));
+            const ang = a - Math.PI / 2;
+            g.lineTo(Math.cos(ang) * r, Math.sin(ang) * r);
+          }
+        } else {
+          g.moveTo(0, -30);
+          g.bezierCurveTo(21, -16, 17, 14, 0, 26);
+          g.bezierCurveTo(-17, 14, -21, -16, 0, -30);
+        }
+        g.closePath();
+        const gr = g.createRadialGradient(-6, -8, 2, 0, 0, 30);
+        gr.addColorStop(0, "#fff1c0");
+        gr.addColorStop(0.25, col);
+        gr.addColorStop(1, "#3a1406");
+        g.fillStyle = gr;
+        g.fill();
+        g.strokeStyle = "rgba(255,230,170,0.35)";
+        g.lineWidth = 1.2;
+        g.beginPath();
+        for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU - Math.PI / 2; g.moveTo(0, 4); g.lineTo(Math.cos(a) * 22, Math.sin(a) * 22); }
+        g.moveTo(0, 4);
+        g.lineTo(0, 28);
+        g.stroke();
+        return c;
+      }));
+      return {
+        resize() {
+          const { w, h, S } = env;
+          const k = Math.max(S, 0.6);
+          bg = env.layer();
+          const g = bg.g;
+          g.fillStyle = vgrad(g, 0, h, [[0, "#170a06"], [0.4, "#3a190b"], [0.66, "#7a3512"], [1, "#24100a"]]);
+          g.fillRect(0, 0, w, h);
+          radial(g, w * 0.55, h * 0.62, Math.max(w, h) * 0.5, "255,170,80", 0.35);
+          radial(g, w * 0.55, h * 0.62, Math.max(w, h) * 0.15, "255,220,150", 0.35);
+          for (const [n, wmin, wmax, col, alpha] of [[40, 5, 12, "58,26,16", 0.55], [22, 12, 28, "31,14,8", 0.85], [6, 40, 90, "12,6,4", 1]]) {
+            for (let i = 0; i < n; i++) {
+              const x = col === "12,6,4" ? (Math.random() < 0.5 ? rnd(-0.05, 0.22) : rnd(0.78, 1.05)) * w : rnd(w);
+              const tw = rnd(wmin, wmax) * k;
+              g.fillStyle = `rgba(${col},${alpha})`;
+              g.beginPath();
+              g.moveTo(x - tw / 2, h + 5);
+              g.lineTo(x - tw * 0.35, -5);
+              g.lineTo(x + tw * 0.35, -5);
+              g.lineTo(x + tw / 2, h + 5);
+              g.fill();
+              g.strokeStyle = `rgba(${col},${alpha})`;
+              g.lineWidth = tw * 0.18;
+              for (let b = 0; b < 3; b++) {
+                const by = h * rnd(0.05, 0.5), dir = Math.random() < 0.5 ? -1 : 1;
+                g.beginPath();
+                g.moveTo(x, by);
+                g.quadraticCurveTo(x + dir * tw * 2, by - tw, x + dir * tw * rnd(3, 6), by - tw * rnd(2, 4));
+                g.stroke();
+              }
+            }
+            g.fillStyle = "rgba(255,150,70,0.06)";
+            g.fillRect(0, 0, w, h);
+          }
+          for (let i = 0; i < (w * h) / 2500; i++) {
+            const s = rnd(5, 14) * k;
+            g.globalAlpha = rnd(0.35, 0.8);
+            g.drawImage(pick(LEAVES), rnd(-20, w), h * rnd(0.9, 1.02), s, s);
+          }
+          for (let i = 0; i < 260; i++) {
+            const s = rnd(10, 26) * k;
+            g.globalAlpha = rnd(0.25, 0.6);
+            g.drawImage(pick(LEAVES), rnd(-20, w), h * rnd(-0.04, 0.12) * (Math.random() < 0.5 ? 1 : 1.5), s, s);
+          }
+          g.globalAlpha = 1;
+          rays = Array.from({ length: 6 }, () => ({ x: w * rnd(0.3, 0.8), top: rnd(30, 80) * k, bot: rnd(160, 360) * k, sw: rnd(0.03, 0.08), sp: rnd(0.08, 0.18), ph: rnd(TAU), a: rnd(0.03, 0.07) }));
+          leaves = Array.from({ length: clamp(Math.round((w * h) / 18000), 30, 100) }, () => ({
+            x: rnd(w), y: rnd(h), s: rnd(18, 36) * k, rot: rnd(TAU), vr: rnd(-0.04, 0.04), flip: rnd(TAU), vf: rnd(0.02, 0.07),
+            vx: rnd(0.1, 0.5), vy: rnd(0.5, 1.2), ph: rnd(TAU), spr: (Math.random() * LEAVES.length) | 0, a: rnd(0.7, 1),
+          }));
+          motes = Array.from({ length: 60 }, () => ({ x: rnd(w), y: rnd(h), vy: rnd(-0.08, 0.08), vx: rnd(0.02, 0.1), r: rnd(1, 2.4) * k, ph: rnd(TAU) }));
+        },
+        draw(dt, t) {
+          const { w, h } = env;
+          ctx.drawImage(bg.c, 0, 0, w, h);
+          if (t > nextGust) { gustAt = t; nextGust = t + rnd(8, 16); }
+          const ga = t - gustAt;
+          const gust = ga > 0 && ga < 3 ? Math.sin((ga / 3) * Math.PI) : 0;
+          ctx.globalCompositeOperation = "lighter";
+          for (const r of rays) {
+            const ang = 0.35 + Math.sin(t * r.sp + r.ph) * r.sw;
+            const len = h * 1.1;
+            const x2 = r.x - Math.sin(ang) * len;
+            const gr = ctx.createLinearGradient(r.x, 0, x2, len);
+            gr.addColorStop(0, `rgba(255,200,120,${r.a})`);
+            gr.addColorStop(1, "rgba(255,200,120,0)");
             ctx.fillStyle = gr;
-            ctx.fill();
-            ctx.fillStyle = "rgba(90,140,255,0.45)";
             ctx.beginPath();
-            ctx.ellipse(x, y - fh * 0.08, fw * 0.45, fh * 0.08, 0, 0, TAU);
+            ctx.moveTo(r.x - r.top / 2, -5);
+            ctx.lineTo(r.x + r.top / 2, -5);
+            ctx.lineTo(x2 + r.bot / 2, len);
+            ctx.lineTo(x2 - r.bot / 2, len);
+            ctx.closePath();
             ctx.fill();
           }
+          for (const p of motes) {
+            p.x += (p.vx + gust * 0.6) * dt;
+            p.y += (p.vy + Math.sin(t * 0.6 + p.ph) * 0.05) * dt;
+            if (p.x > w + 5) p.x = -5;
+            if (p.y < -5) p.y = h + 5; else if (p.y > h + 5) p.y = -5;
+            ctx.globalAlpha = 0.25 + 0.25 * Math.sin(t * 1.3 + p.ph);
+            ctx.drawImage(GOLD_GLOW, p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
+          }
+          ctx.globalAlpha = 1;
           ctx.globalCompositeOperation = "source-over";
+          const px = env.px;
+          for (const l of leaves) {
+            l.x += (l.vx + Math.sin(t * 0.8 + l.ph) * 0.4 + gust * 3.2) * dt;
+            l.y += (l.vy - gust * 0.3) * dt;
+            l.rot += (l.vr + gust * 0.05) * dt;
+            l.flip += l.vf * dt * (1 + gust * 2);
+            if (l.y > h + 30 || l.x > w + 30) { l.x = rnd(-w * 0.3, w); l.y = -30; }
+            const sx = Math.cos(l.flip);
+            ctx.setTransform(px, 0, 0, px, l.x * px, l.y * px);
+            ctx.rotate(l.rot);
+            ctx.scale(Math.abs(sx) < 0.1 ? 0.1 : sx, 1);
+            ctx.globalAlpha = l.a;
+            ctx.drawImage(LEAVES[l.spr], -l.s / 2, -l.s / 2, l.s, l.s);
+          }
+          ctx.setTransform(px, 0, 0, px, 0, 0);
+          ctx.globalAlpha = 1;
         },
+        event(name, t) { gustAt = t; },
       };
     },
   };
@@ -2121,13 +3016,14 @@
   // =====================================================================
   //  Scene runner (used for the full-window background and the picker previews)
   // =====================================================================
-  // opts: { size: {w,h} fixed CSS size (else window size), virtualWidth, fps, still, mouse }
+  // opts: { size: {w,h} fixed CSS size (else window size), virtualWidth, fps, still, mouse, parallax, trail }
+  const PAR_SCALE = 1.03;
   function mountScene(canvas, id, opts = {}) {
     const def = SCENES[id];
     const ctx = def && canvas.getContext("2d");
     if (!ctx) return null;
     const env = {
-      w: 0, h: 0, px: 1, S: 1, mouse: opts.mouse || null,
+      w: 0, h: 0, px: 1, S: 1, mouse: opts.mouse || null, par: { x: 0, y: 0 },
       layer(w = env.w, h = env.h, px = env.px) {
         const c = document.createElement("canvas");
         c.width = Math.max(1, Math.round(w * px));
@@ -2139,8 +3035,52 @@
     };
     const scene = def.create(ctx, env);
     const fps = opts.fps || 40;
-    const start = performance.now() - rnd(5000, 30000);
+    // Scenes that move their own layers with the mouse do not need the whole canvas shifted.
+    const cssPar = !!(opts.parallax && opts.mouse && def.parallax !== "layers" && !def.transparent);
+    let vt = rnd(5, 30), speed = 1, speedTarget = 1, parTx = 0, parTy = 0;
     let raf = 0, last = 0, seen = false, waited = 0, stopped = false, ready = false;
+    const trail = opts.trail && opts.mouse ? [] : null;
+    let trailSprite = null, lastMouse = null;
+
+    function drawTrail(dt) {
+      if (!trailSprite) {
+        const rgb = getComputedStyle(document.documentElement).getPropertyValue("--spice-rgb-button").trim() || "255,255,255";
+        trailSprite = glowSprite(rgb, [[0, 1], [0.2, 0.55], [0.5, 0.12], [1, 0]], 32);
+      }
+      const m = env.mouse;
+      if (m.x > -1000) {
+        let x = m.x, y = m.y;
+        if (cssPar) {
+          const cx = env.w / 2, cy = env.h / 2;
+          x = cx + (x - cx - parTx) / PAR_SCALE;
+          y = cy + (y - cy - parTy) / PAR_SCALE;
+        }
+        if (lastMouse) {
+          const d = Math.hypot(x - lastMouse[0], y - lastMouse[1]);
+          const n = Math.min(6, Math.floor(d / 7));
+          for (let i = 0; i < n; i++) {
+            const f = i / n;
+            trail.push({ x: lastMouse[0] + (x - lastMouse[0]) * f + rnd(-3, 3), y: lastMouse[1] + (y - lastMouse[1]) * f + rnd(-3, 3), vx: rnd(-0.3, 0.3), vy: rnd(-0.1, 0.5), life: 0, max: rnd(25, 55), r: rnd(1.5, 4) });
+          }
+        }
+        lastMouse = [x, y];
+      } else lastMouse = null;
+      if (trail.length > 260) trail.splice(0, trail.length - 260);
+      ctx.globalCompositeOperation = "lighter";
+      for (let i = trail.length - 1; i >= 0; i--) {
+        const p = trail[i];
+        p.life += dt;
+        if (p.life > p.max) { trail.splice(i, 1); continue; }
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        const q = 1 - p.life / p.max;
+        const r = p.r * (0.5 + q) * 2;
+        ctx.globalAlpha = q * 0.8;
+        ctx.drawImage(trailSprite, p.x - r, p.y - r, r * 2, r * 2);
+      }
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "source-over";
+    }
 
     function paint(dt, t) {
       ctx.globalAlpha = 1;
@@ -2151,6 +3091,22 @@
       if (def.dim) {
         ctx.fillStyle = `rgba(0,0,0,${def.dim})`;
         ctx.fillRect(0, 0, env.w, env.h);
+      }
+      if (trail) drawTrail(dt);
+    }
+
+    function updateParallax(rdt) {
+      if (!opts.parallax || !env.mouse) return;
+      const m = env.mouse;
+      const tx = m.x < -1000 ? 0 : clamp((m.x / window.innerWidth - 0.5) * 2, -1, 1);
+      const ty = m.y < -1000 ? 0 : clamp((m.y / window.innerHeight - 0.5) * 2, -1, 1);
+      const f = Math.min(1, 0.035 * rdt);
+      env.par.x += (tx - env.par.x) * f;
+      env.par.y += (ty - env.par.y) * f;
+      if (cssPar) {
+        parTx = -env.par.x * window.innerWidth * 0.012;
+        parTy = -env.par.y * window.innerHeight * 0.01;
+        canvas.style.transform = `translate3d(${parTx.toFixed(1)}px, ${parTy.toFixed(1)}px, 0) scale(${PAR_SCALE})`;
       }
     }
 
@@ -2173,7 +3129,7 @@
       // Scenes that build up over time (Matrix) are pre-run so they start full.
       if (opts.still || def.warm) {
         const n = def.warm || 1;
-        for (let i = 0; i < n; i++) paint(4, 40 + i * 0.07);
+        for (let i = 0; i < n; i++) paint(4, vt + i * 0.07);
       }
     }
 
@@ -2191,9 +3147,13 @@
         if (opts.still) { cancelAnimationFrame(raf); return; } // the still frame was painted by resize()
       }
       if (now - last < 1000 / fps - 2) return;
-      const dt = last ? Math.min((now - last) / 16.667, 4) : 1;
+      const rdt = last ? Math.min((now - last) / 16.667, 4) : 1;
       last = now;
-      paint(dt, (now - start) / 1000);
+      // Ease towards the target speed (slower while the music is paused).
+      speed += (speedTarget - speed) * Math.min(1, 0.03 * rdt);
+      vt += (rdt / 60) * speed;
+      updateParallax(rdt);
+      paint(rdt * speed, vt);
     }
 
     function stop() {
@@ -2217,7 +3177,11 @@
     if (!opts.size) window.addEventListener("resize", onResize);
     if (!opts.still) document.addEventListener("visibilitychange", onVisibility);
     if (!opts.still || !ready) raf = requestAnimationFrame(frame);
-    return { stop };
+    return {
+      stop,
+      setSpeed(s) { speedTarget = s; },
+      event(name) { if (!opts.still) scene.event?.(name, vt); },
+    };
   }
 
   // =====================================================================
@@ -2227,8 +3191,10 @@
     { name: "Sternennacht", scheme: "Sternennacht", bg: "stars", hint: "Milchstraße, funkelnde Sterne, Sternschnuppen" },
     { name: "Nordlicht", scheme: "Nordlicht", bg: "aurora", hint: "Polarlicht über einem Tannenwald" },
     { name: "Galaxie", scheme: "Galaxie", bg: "nebula", hint: "Sich langsam drehender Nebel" },
+    { name: "Mondsee", scheme: "Mondsee", bg: "moonlake", hint: "Mondlicht glitzert auf einem stillen See" },
     { name: "Winternacht", scheme: "Winternacht", bg: "snow", hint: "Schneefall im Mondlicht" },
     { name: "Regennacht", scheme: "Regennacht", bg: "rain", hint: "Regen vor einer Stadt bei Nacht, ferne Blitze" },
+    { name: "Herbstwald", scheme: "Herbst", bg: "autumn", hint: "Goldenes Licht, fallende Ahornblätter, Windböen" },
     { name: "Glühwürmchen", scheme: "Waldnacht", bg: "fireflies", hint: "Nebliger Wald mit blinkenden Glühwürmchen" },
     { name: "Tiefsee", scheme: "Tiefsee", bg: "deepsea", hint: "Lichtstrahlen, Quallen, Luftblasen" },
     { name: "Synthwave", scheme: "Synthwave", bg: "synthwave", hint: "Retro-Sonne und Neon-Gitter" },
@@ -2239,17 +3205,24 @@
     { name: "Warp-Flug", scheme: "Warp", bg: "warp", hint: "Ruhiger Flug durch die Sterne" },
     { name: "Matrix", scheme: "Matrix", bg: "matrix", hint: "Fallende Zeichen" },
     { name: "Netzwerk", scheme: "Void", bg: "plexus", hint: "Punkte und Linien, folgen der Maus" },
-    { name: "Weihnachtsdorf", scheme: "Weihnachtsdorf", bg: "village", group: "xmas", hint: "Verschneites Dorf, warme Fenster, Rauch aus den Kaminen" },
-    { name: "Christbaum", scheme: "Christbaum", bg: "xmastree", group: "xmas", hint: "Geschmückter Baum mit funkelnden Lichtern und Geschenken" },
-    { name: "Lichterkette", scheme: "Lichterkette", bg: "fairylights", group: "xmas", hint: "Bunte Lichterketten mit wechselnden Mustern" },
-    { name: "Schlittenfahrt", scheme: "Schlittenfahrt", bg: "sleigh", group: "xmas", hint: "Mondnacht, ab und zu fliegt ein Schlitten vorbei" },
-    { name: "Adventskranz", scheme: "Advent", bg: "advent", group: "xmas", hint: "Jeden Adventssonntag brennt eine Kerze mehr" },
+    { name: "Heiligabend", scheme: "Weihnachtsdorf", bg: "village", group: "xmas", hint: "Verschneites Tal mit Dorf und Kirche, Tannen mit Lichtern, Mondlicht" },
+    { name: "Tannenzweige", scheme: "Christbaum", bg: "xmastree", group: "xmas", hint: "Tannenzweige mit schwingenden Glaskugeln und warmen Lichtern" },
+    { name: "Lichterkette", scheme: "Lichterkette", bg: "fairylights", group: "xmas", hint: "Lichterketten oben und an den Seiten, Lichtwellen" },
+    { name: "Schlittenfahrt", scheme: "Schlittenfahrt", bg: "sleigh", group: "xmas", hint: "Großer Mond, Hütte im Schnee, ein Schlitten mit Goldspur" },
+    { name: "Kerzenschein", scheme: "Advent", bg: "advent", group: "xmas", hint: "Adventskerzen: jeden Adventssonntag brennt eine mehr" },
+    { name: "Feuerwerk", scheme: "Feuerwerk", bg: "fireworks", group: "xmas", hint: "Silvester: Raketen, Goldregen, Knisterfeuer" },
   ];
-  // Christmas themes come first from mid-November until 6 January.
+  // Christmas and New Year themes come first from mid-November until 6 January.
   const isXmasSeason = (d = new Date()) => (d.getMonth() === 10 && d.getDate() >= 15) || d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6);
 
   const STATIC_BACKGROUNDS = { gradient: "Verlauf", none: "Einfarbig", image: "Eigenes Bild" };
   const backgroundLabel = (kind) => STATIC_BACKGROUNDS[kind] ?? SCENES[kind]?.label;
+  const optionOn = (key) => read(key, "on") !== "off";
+  const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  // Still picture when chosen, or when Windows asks for less motion and nothing was chosen yet.
+  const motionOff = () => read(STORE.motion, reducedMotion() ? "off" : "on") === "off";
+
+  let sceneCtl = null;
 
   function applyBackground(kind) {
     const html = document.documentElement;
@@ -2270,11 +3243,56 @@
         const mouse = { x: -1e4, y: -1e4 };
         window.addEventListener("mousemove", (e) => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
         document.addEventListener("mouseleave", () => { mouse.x = mouse.y = -1e4; });
-        mountScene(canvas, kind, { mouse, fps: 40, still: read(STORE.motion, "on") === "off" });
+        sceneCtl = mountScene(canvas, kind, {
+          mouse, fps: 40, still: motionOff(),
+          parallax: optionOn(STORE.parallax), trail: optionOn(STORE.trail),
+        });
       };
       if (document.body) start();
       else document.addEventListener("DOMContentLoaded", start, { once: true });
     }
+  }
+
+  // Playback state. Spicetify.Player.isPlaying() throws on this Spotify version (Player.data stays empty),
+  // so read Spotify's own player state and fall back to Spicetify's data.
+  function playState() {
+    try {
+      const st = window.Spicetify?.Platform?.PlayerAPI?._state;
+      if (st && typeof st.isPaused === "boolean") return { playing: !st.isPaused, uri: st.item?.uri || null };
+    } catch { /* not ready yet */ }
+    try {
+      const d = window.Spicetify?.Player?.data;
+      if (d && typeof d.isPaused === "boolean") return { playing: !d.isPaused, uri: d.item?.uri || d.track?.uri || null };
+    } catch { /* not ready yet */ }
+    return null;
+  }
+
+  // Marks <html> while music plays (CSS pulse), slows the scene while paused, triggers a scene event on each new song.
+  function hookPlayer() {
+    const react = optionOn(STORE.react);
+    let lastUri;
+    const poll = () => {
+      const s = playState();
+      if (!s) return;
+      document.documentElement.classList.toggle("aero-playing", s.playing);
+      if (react) sceneCtl?.setSpeed(s.playing ? 1 : 0.45);
+      if (s.uri && s.uri !== lastUri) {
+        if (lastUri !== undefined && react) sceneCtl?.event("song");
+        lastUri = s.uri;
+      }
+    };
+    setInterval(poll, 700);
+    poll();
+    // Instant reaction where Spicetify's events work; the poll above covers the rest.
+    const listen = () => {
+      const P = window.Spicetify?.Player;
+      if (!P?.addEventListener) { setTimeout(listen, 1000); return; }
+      try {
+        P.addEventListener("onplaypause", () => setTimeout(poll, 50));
+        P.addEventListener("songchange", () => setTimeout(poll, 50));
+      } catch { /* events unavailable: polling only */ }
+    };
+    listen();
   }
 
   // =====================================================================
@@ -2298,12 +3316,12 @@
   function buildPicker() {
     const currentScheme = read(STORE.scheme, null);
     const currentBg = read(STORE.background, DEFAULTS.background);
-    const motionOff = read(STORE.motion, "on") === "off";
+    const still = motionOff();
 
     const themeGrid = el("div", { className: "aero-themes" });
     const xmasGrid = el("div", { className: "aero-themes" });
     const previews = [];
-    for (const th of THEMES) {
+    THEMES.forEach((th, i) => {
       const grid = th.group === "xmas" ? xmasGrid : themeGrid;
       const canvas = el("canvas", { className: "aero-preview" });
       const active = th.scheme === currentScheme && th.bg === currentBg;
@@ -2311,10 +3329,11 @@
         canvas,
         el("span", { className: "aero-theme-name", textContent: th.name }),
       ]);
+      card.style.setProperty("--i", String(grid.childElementCount));
       card.addEventListener("click", () => restartWith({ [STORE.scheme]: th.scheme, [STORE.background]: th.bg }));
       grid.append(card);
       previews.push([canvas, th.bg]);
-    }
+    });
 
     const schemeGrid = el("div", { className: "aero-grid" });
     for (const [name, s] of Object.entries(SCHEMES)) {
@@ -2350,18 +3369,24 @@
       bgGrid.append(btn);
     }
 
-    const motionGrid = el("div", { className: "aero-grid" });
-    for (const [value, label] of [["on", "Animiert"], ["off", "Standbild (spart Leistung)"]]) {
-      const active = (value === "off") === motionOff;
-      const btn = el("button", { className: "aero-option" + (active ? " is-active" : "") }, [label]);
-      btn.addEventListener("click", () => restartWith({ [STORE.motion]: value }));
-      motionGrid.append(btn);
-    }
+    const extras = el("div", { className: "aero-grid" });
+    const toggle = (label, isOn, onClick) => {
+      const btn = el("button", { className: "aero-option aero-toggle" + (isOn ? " is-active" : "") }, [el("span", { className: "aero-dot" }), label]);
+      btn.addEventListener("click", onClick);
+      extras.append(btn);
+    };
+    toggle("Animiert", !still, () => restartWith({ [STORE.motion]: still ? "on" : "off" }));
+    toggle("Tiefe mit der Maus", optionOn(STORE.parallax), () => restartWith({ [STORE.parallax]: optionOn(STORE.parallax) ? "off" : "on" }));
+    toggle("Funken am Mauszeiger", optionOn(STORE.trail), () => restartWith({ [STORE.trail]: optionOn(STORE.trail) ? "off" : "on" }));
+    toggle("Reagiert auf Musik", optionOn(STORE.react), () => restartWith({ [STORE.react]: optionOn(STORE.react) ? "off" : "on" }));
 
+    const xmasSection = [el("h3", { textContent: "Weihnachten & Silvester" }), xmasGrid];
+    const mainSection = [el("h3", { textContent: "Themes" }), themeGrid];
     const root = el("div", { className: "aero-picker" }, [
-      ...(isXmasSeason()
-        ? [el("h3", { textContent: "Weihnachten" }), xmasGrid, el("h3", { textContent: "Themes" }), themeGrid]
-        : [el("h3", { textContent: "Themes" }), themeGrid, el("h3", { textContent: "Weihnachten" }), xmasGrid]),
+      ...(isXmasSeason() ? [...xmasSection, ...mainSection] : [...mainSection, ...xmasSection]),
+      el("h3", { textContent: "Extras" }),
+      extras,
+      el("div", { className: "aero-hint", textContent: "„Reagiert auf Musik“: bei Pause wird die Szene langsamer, bei jedem neuen Song passiert etwas (Sternschnuppen, Schlitten, Feuerwerk …)." }),
       el("details", { className: "aero-advanced" }, [
         el("summary", { textContent: "Eigene Kombination" }),
         el("h3", { textContent: "Farbschema" }),
@@ -2371,18 +3396,16 @@
         urlInput,
         hint,
       ]),
-      el("h3", { textContent: "Bewegung" }),
-      motionGrid,
     ]);
-    return { root, previews, motionOff };
+    return { root, previews, still };
   }
 
   function openPicker() {
-    const { root, previews, motionOff } = buildPicker();
+    const { root, previews, still } = buildPicker();
     Spicetify.PopupModal.display({ title: "Aero Themes", content: root, isLarge: true });
     // Previews start once the modal is in the page and stop when it closes.
     for (const [canvas, id] of previews) {
-      mountScene(canvas, id, { size: PREVIEW, virtualWidth: PREVIEW.w * 2, fps: 30, still: motionOff });
+      mountScene(canvas, id, { size: PREVIEW, virtualWidth: PREVIEW.w * 2, fps: 30, still });
     }
   }
 
@@ -2398,11 +3421,12 @@
   }
 
   // Test hook for the local preview page (not used inside Spotify).
-  window.__aero = { SCENES, THEMES, SCHEMES, mountScene };
+  window.__aero = { SCENES, THEMES, SCHEMES, mountScene, adventCandlesLit, scene: () => sceneCtl };
 
   // No stored choice yet: keep the scheme the installer set in color.ini.
   const storedScheme = read(STORE.scheme, null);
   if (storedScheme) applyScheme(storedScheme);
   applyBackground(read(STORE.background, DEFAULTS.background));
   addTopbarButton();
+  hookPlayer();
 })();

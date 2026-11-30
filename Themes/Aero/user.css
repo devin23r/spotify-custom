@@ -118,6 +118,57 @@ html.aero-scene-opaque .Root__now-playing-bar {
   transform: translateY(-2px);
 }
 
+/* ---- Motion ---- */
+@keyframes aero-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes aero-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(var(--spice-rgb-button), 0.5); }
+  70%  { box-shadow: 0 0 0 12px rgba(var(--spice-rgb-button), 0); }
+  100% { box-shadow: 0 0 0 0 rgba(var(--spice-rgb-button), 0); }
+}
+@keyframes aero-breathe {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(var(--spice-rgb-button), 0.15), 0 0 14px rgba(var(--spice-rgb-button), 0.12); }
+  50%      { box-shadow: 0 0 0 1px rgba(var(--spice-rgb-button), 0.35), 0 0 26px rgba(var(--spice-rgb-button), 0.35); }
+}
+@keyframes aero-spin { to { transform: rotate(360deg); } }
+
+/* Pages slide in softly when you open them */
+.main-view-container__scroll-node-child main > * {
+  animation: aero-rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+/* Cover art grows a little on hover */
+.main-card-imageContainer { overflow: hidden; border-radius: 6px; }
+.main-card-imageContainer img { transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.main-card-card:hover .main-card-imageContainer img { transform: scale(1.06); }
+.main-card-card:hover { box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(var(--spice-rgb-button), 0.3); }
+/* Track rows */
+.main-trackList-trackListRow { transition: background-color 0.2s ease, transform 0.2s ease; }
+.main-trackList-trackListRow:hover { transform: translateX(3px); }
+/* Play button pulses and the cover glows while music plays */
+html.aero-playing [data-testid="control-button-playpause"] {
+  border-radius: 50%;
+  animation: aero-pulse 2.2s ease-out infinite;
+}
+.Root__now-playing-bar .cover-art-image { transition: transform 0.3s ease; border-radius: 4px; }
+html.aero-playing .Root__now-playing-bar .cover-art-image { animation: aero-breathe 3.2s ease-in-out infinite; }
+.Root__now-playing-bar .cover-art-image:hover { transform: scale(1.05); }
+/* Progress bar in the accent color with a soft glow */
+.Root__now-playing-bar .progress-bar { --fg-color: var(--spice-button) !important; }
+html.aero-playing .Root__now-playing-bar .progress-bar { filter: drop-shadow(0 0 4px rgba(var(--spice-rgb-button), 0.55)); }
+/* Themes button: palette turns on hover */
+button[aria-label="Themes"] svg { transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+button[aria-label="Themes"]:hover svg { transform: rotate(180deg) scale(1.1); }
+/* Background canvas follows the mouse smoothly */
+#aero-scene { transform-origin: 50% 50%; will-change: transform; }
+
+@media (prefers-reduced-motion: reduce) {
+  .main-view-container__scroll-node-child main > *,
+  html.aero-playing [data-testid="control-button-playpause"],
+  html.aero-playing .Root__now-playing-bar .cover-art-image { animation: none !important; }
+}
+
 /* ---- Accent ---- */
 .main-playButton-PlayButton,
 .encore-bright-accent-set {
@@ -203,6 +254,32 @@ html.aero-scene-opaque .Root__now-playing-bar {
   border-color: rgba(var(--spice-rgb-text), 0.25);
 }
 .aero-theme.is-active { border-color: var(--spice-button); box-shadow: 0 0 0 1px var(--spice-button) inset; }
+.aero-theme { animation: aero-rise 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; animation-delay: calc(var(--i, 0) * 30ms); }
+.aero-theme:hover .aero-preview { box-shadow: 0 0 18px rgba(var(--spice-rgb-button), 0.35); }
+.aero-preview { transition: box-shadow 0.2s ease; }
+.aero-toggle { gap: 10px; }
+.aero-dot {
+  width: 26px;
+  height: 14px;
+  border-radius: 7px;
+  flex: none;
+  position: relative;
+  background: rgba(var(--spice-rgb-text), 0.2);
+  transition: background 0.2s ease;
+}
+.aero-dot::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--spice-text);
+  transition: transform 0.2s ease;
+}
+.aero-toggle.is-active .aero-dot { background: var(--spice-button); }
+.aero-toggle.is-active .aero-dot::after { transform: translateX(12px); background: var(--spice-main); }
 .aero-preview {
   display: block;
   width: 100%;
