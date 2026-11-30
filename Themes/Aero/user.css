@@ -365,27 +365,30 @@ button[aria-label="Themes"]:hover svg { transform: rotate(180deg) scale(1.1); }
 
 /* Colors: replace Spotify's per-song colors */
 html.aero-ly-color [data-testid="lyrics-npv-section"],
-html.aero-ly-color.aero-ly-page .Root__main-view [style*="--lyrics-color-active"],
+html.aero-ly-color.aero-ly-page :is(.Root__main-view, .Root__cinema-view) [style*="--lyrics-color-active"],
 html.aero-ly-color .aero-ly-mock {
   --lyrics-color-active: var(--aero-ly-active) !important;
   --lyrics-color-passed: var(--aero-ly-passed) !important;
   --lyrics-color-inactive: var(--aero-ly-inactive) !important;
 }
 html.aero-ly-rainbow [data-testid="lyrics-npv-section"],
-html.aero-ly-rainbow.aero-ly-page .Root__main-view [style*="--lyrics-color-active"],
+html.aero-ly-rainbow.aero-ly-page :is(.Root__main-view, .Root__cinema-view) [style*="--lyrics-color-active"],
 html.aero-ly-rainbow .aero-ly-mock {
   --lyrics-color-active: hsl(calc(var(--aero-hue) * 1deg) 95% 72%) !important;
   --lyrics-color-passed: hsl(calc(var(--aero-hue) * 1deg + 40deg) 85% 72% / 0.8) !important;
   animation: aero-hue 7s linear infinite;
 }
-/* Big lyrics page: let the theme background show through */
-html.aero-ly-page .Root__main-view [style*="--lyrics-color-active"] {
+/* Big lyrics page and full screen: Spotify's song-color fill is replaced by #aero-ly-bg (theme.js) */
+html.aero-ly-bg-on :is(.Root__main-view, .Root__cinema-view) [style*="--lyrics-color-active"] {
   --lyrics-color-background: transparent !important;
+}
+html.aero-ly-bg-on .Root__cinema-view div:not(.os-scrollbar-handle) {
+  background-color: transparent !important;
 }
 
 /* Text */
 html.aero-ly :is([data-testid="lyrics-npv-section"], .aero-ly-mock) .lyrics-lyricsContent-text,
-html.aero-ly.aero-ly-page .Root__main-view [style*="--lyrics-color-active"] .lyrics-lyricsContent-text {
+html.aero-ly.aero-ly-page :is(.Root__main-view, .Root__cinema-view) [style*="--lyrics-color-active"] .lyrics-lyricsContent-text {
   text-align: var(--aero-ly-align, left);
   text-transform: var(--aero-ly-case, none);
   text-shadow: 0 0 var(--aero-ly-glow, 0px) currentColor, 0 2px 10px rgba(0, 0, 0, 0.55);
@@ -396,16 +399,15 @@ html.aero-ly :is([data-testid="lyrics-npv-section"], .aero-ly-mock) .lyrics-lyri
   font-size: calc(24px * var(--aero-ly-scale, 1)) !important;
   line-height: 1.3 !important;
 }
-html.aero-ly.aero-ly-page .Root__main-view [style*="--lyrics-color-active"] .lyrics-lyricsContent-text {
-  font-size: calc(32px * var(--aero-ly-scale, 1)) !important;
-  line-height: 1.3 !important;
+html.aero-ly.aero-ly-page :is(.Root__main-view, .Root__cinema-view) [style*="--lyrics-color-active"] .lyrics-lyricsContent-text {
+  zoom: var(--aero-ly-scale, 1);
 }
 html.aero-ly-font :is([data-testid="lyrics-npv-section"], .aero-ly-mock) .lyrics-lyricsContent-text,
-html.aero-ly-font.aero-ly-page .Root__main-view [style*="--lyrics-color-active"] .lyrics-lyricsContent-text {
+html.aero-ly-font.aero-ly-page :is(.Root__main-view, .Root__cinema-view) [style*="--lyrics-color-active"] .lyrics-lyricsContent-text {
   font-family: var(--aero-ly-font) !important;
 }
 html.aero-ly-bold :is([data-testid="lyrics-npv-section"], .aero-ly-mock) .lyrics-lyricsContent-text,
-html.aero-ly-bold.aero-ly-page .Root__main-view [style*="--lyrics-color-active"] .lyrics-lyricsContent-text {
+html.aero-ly-bold.aero-ly-page :is(.Root__main-view, .Root__cinema-view) [style*="--lyrics-color-active"] .lyrics-lyricsContent-text {
   font-weight: 800 !important;
 }
 
@@ -438,13 +440,13 @@ html.aero-ly-card-accent .aero-ly-mock {
 
 /* Motion */
 html.aero-ly-motion-float :is([data-testid="lyrics-npv-section"], .aero-ly-mock) .lyrics-lyricsContent-text,
-html.aero-ly-motion-float.aero-ly-page .Root__main-view [style*="--lyrics-color-active"] .lyrics-lyricsContent-text {
+html.aero-ly-motion-float.aero-ly-page :is(.Root__main-view, .Root__cinema-view) [style*="--lyrics-color-active"] .lyrics-lyricsContent-text {
   animation: aero-ly-float 5s ease-in-out infinite;
 }
-html.aero-ly-motion-float :is([data-testid="lyrics-npv-section"], .aero-ly-mock, .Root__main-view) div:nth-child(2n) > .lyrics-lyricsContent-text { animation-delay: -1.7s; }
-html.aero-ly-motion-float :is([data-testid="lyrics-npv-section"], .aero-ly-mock, .Root__main-view) div:nth-child(3n) > .lyrics-lyricsContent-text { animation-delay: -3.3s; }
+html.aero-ly-motion-float :is([data-testid="lyrics-npv-section"], .aero-ly-mock, .Root__main-view, .Root__cinema-view) div:nth-child(2n) > .lyrics-lyricsContent-text { animation-delay: -1.7s; }
+html.aero-ly-motion-float :is([data-testid="lyrics-npv-section"], .aero-ly-mock, .Root__main-view, .Root__cinema-view) div:nth-child(3n) > .lyrics-lyricsContent-text { animation-delay: -3.3s; }
 html.aero-ly-motion-pulse.aero-playing [data-testid="lyrics-npv-section"] .lyrics-lyricsContent-text,
-html.aero-ly-motion-pulse.aero-playing.aero-ly-page .Root__main-view [style*="--lyrics-color-active"] .lyrics-lyricsContent-text,
+html.aero-ly-motion-pulse.aero-playing.aero-ly-page :is(.Root__main-view, .Root__cinema-view) [style*="--lyrics-color-active"] .lyrics-lyricsContent-text,
 html.aero-ly-motion-pulse .aero-ly-mock .lyrics-lyricsContent-text {
   animation: aero-ly-pulse 2.4s ease-in-out infinite;
 }
@@ -452,3 +454,81 @@ html.aero-ly-motion-pulse .aero-ly-mock .lyrics-lyricsContent-text {
   html[class*="aero-ly-motion"] .lyrics-lyricsContent-text { animation: none !important; }
 }
 .aero-grid-wide { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+
+/* Line spacing */
+html.aero-ly :is([data-testid="lyrics-npv-section"], .aero-ly-mock) .lyrics-lyricsContent-text,
+html.aero-ly.aero-ly-page :is(.Root__main-view, .Root__cinema-view) [style*="--lyrics-color-active"] .lyrics-lyricsContent-text {
+  margin-block: var(--aero-ly-gap, 0em);
+}
+
+/* Focus: the sung line grows a little, the others blur (theme.js marks .aero-ly-current) */
+html.aero-ly-focus .aero-ly-has-current .lyrics-lyricsContent-text {
+  filter: blur(1.3px);
+  opacity: 0.72;
+  transition: filter 0.4s ease, opacity 0.4s ease, color 0.45s ease, text-shadow 0.45s ease;
+}
+html.aero-ly-focus .aero-ly-has-current .aero-ly-current {
+  transform: scale(1.05);
+  transform-origin: var(--aero-ly-origin, left center);
+  transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+html.aero-ly-focus .aero-ly-has-current .aero-ly-current .lyrics-lyricsContent-text {
+  filter: none;
+  opacity: 1;
+}
+
+/* Own background layer behind the lyrics page / full screen */
+#aero-ly-bg {
+  position: fixed;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 8px;
+  background: transparent;
+}
+#aero-ly-bg.is-full { border-radius: 0; }
+/* full screen with our background: the normal top bar would show through the now transparent view */
+html.aero-ly-fullscreen.aero-ly-bg-on .Root__globalNav { visibility: hidden !important; }
+#aero-ly-bg[hidden] { display: none; }
+#aero-ly-bg[data-kind="dark"] { background: #060609; }
+#aero-ly-bg > div { position: absolute; inset: 0; opacity: 0; transition: opacity 0.8s ease; }
+#aero-ly-bg .aero-ly-cover {
+  inset: -25%;
+  background: var(--aero-ly-cover) center / cover no-repeat;
+  filter: blur(70px) saturate(1.6) brightness(0.8);
+}
+#aero-ly-bg .aero-ly-cover.a { animation: aero-ly-drift 36s ease-in-out infinite alternate; }
+#aero-ly-bg .aero-ly-cover.b { mix-blend-mode: screen; animation: aero-ly-drift2 47s ease-in-out infinite alternate; }
+#aero-ly-bg[data-kind="cover"] { background: #08080c; }
+#aero-ly-bg[data-kind="cover"] .aero-ly-cover.a { opacity: 1; }
+#aero-ly-bg[data-kind="cover"] .aero-ly-cover.b { opacity: 0.5; }
+#aero-ly-bg .aero-ly-grad {
+  background:
+    radial-gradient(55% 65% at 20% 30%, var(--aero-ly-song, #5e004b) 0%, transparent 70%),
+    radial-gradient(50% 60% at 80% 70%, rgba(var(--spice-rgb-button), 0.55) 0%, transparent 70%),
+    radial-gradient(45% 50% at 70% 15%, color-mix(in srgb, var(--aero-ly-song, #5e004b) 55%, white) 0%, transparent 65%),
+    radial-gradient(40% 50% at 25% 85%, color-mix(in srgb, var(--aero-ly-song, #5e004b) 60%, black) 0%, transparent 70%);
+  background-color: #07070c;
+  background-size: 170% 170%;
+  animation: aero-ly-flow 22s ease-in-out infinite alternate;
+}
+#aero-ly-bg[data-kind="gradient"] .aero-ly-grad { opacity: 1; }
+#aero-ly-bg .aero-ly-shade {
+  opacity: 1;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, calc(var(--aero-ly-shade, 0.3) * 0.6)) 0%, rgba(0, 0, 0, var(--aero-ly-shade, 0.3)) 100%);
+}
+@keyframes aero-ly-drift {
+  0%   { transform: scale(1.15) rotate(0deg) translate(0, 0); }
+  100% { transform: scale(1.4) rotate(22deg) translate(4%, -3%); }
+}
+@keyframes aero-ly-drift2 {
+  0%   { transform: rotate(180deg) scale(1.3); }
+  100% { transform: rotate(140deg) scale(1.55) translate(-5%, 4%); }
+}
+@keyframes aero-ly-flow {
+  0%   { background-position: 0% 0%; }
+  100% { background-position: 100% 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #aero-ly-bg * { animation: none !important; }
+}

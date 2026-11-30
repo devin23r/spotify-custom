@@ -3407,7 +3407,9 @@
   //  Spotify colors lyrics through --lyrics-color-* variables on the container; user.css
   //  overrides them with the --aero-ly-* values set here. Changes apply live, no reload.
   // =====================================================================
-  const LYRICS_DEFAULTS = { color: "song", dim: 0.5, font: "spotify", size: 1, bold: false, upper: false, align: "left", glow: "none", card: "glass", motion: "none", page: true };
+  const LYRICS_DEFAULTS = { color: "song", dim: 0.5, font: "spotify", size: 1, bold: false, upper: false, align: "left", glow: "none", card: "glass", motion: "none", page: true, bg: "theme", bgDim: 0.3, focus: false, gap: "normal" };
+  const LY_GAP = { normal: "0em", airy: "0.25em", wide: "0.6em" };
+  let lyricsNow = { ...LYRICS_DEFAULTS };
   const LY_COLORS = { white: "255,255,255", gold: "255,210,120", pink: "255,140,200", cyan: "120,225,255", mint: "130,255,190" };
   const LY_FONTS = {
     clean: '"Segoe UI Variable Display", "Segoe UI", sans-serif',
@@ -3437,6 +3439,8 @@
     flag("aero-ly-font", o.font !== "spotify" && LY_FONTS[o.font]);
     flag("aero-ly-bold", o.bold);
     flag("aero-ly-page", o.page);
+    flag("aero-ly-focus", o.focus);
+    lyricsNow = o;
     for (const c of ["glass", "clear", "dark", "song", "accent"]) flag(`aero-ly-card-${c}`, o.card === c);
     for (const m of ["float", "pulse"]) flag(`aero-ly-motion-${m}`, o.motion === m);
     const rgb = o.color === "accent" ? "var(--spice-rgb-button)" : LY_COLORS[o.color] || "255,255,255";
@@ -3448,7 +3452,82 @@
     st.setProperty("--aero-ly-align", ["left", "center", "right"].includes(o.align) ? o.align : "left");
     st.setProperty("--aero-ly-case", o.upper ? "uppercase" : "none");
     st.setProperty("--aero-ly-glow", LY_GLOW[o.glow] || "0px");
+    st.setProperty("--aero-ly-gap", LY_GAP[o.gap] || "0em");
+    st.setProperty("--aero-ly-origin", o.align === "center" ? "center" : o.align === "right" ? "right center" : "left center");
+    lyricsLoop();
   }
+
+  // ---- Lyrics page and full screen: own background layer + "current line" marker ----
+  let lyBg = null;
+  const colorParser = document.createElement("canvas").getContext("2d");
+  const normColor = (c) => { colorParser.fillStyle = "#010203"; colorParser.fillStyle = c; return colorParser.fillStyle; };
+
+  function lyricsHost() {
+    const full = document.querySelector('.Root__cinema-view [style*="--lyrics-color-active"]');
+    if (full) return { el: full, full: true };
+    const page = document.querySelector('.Root__main-view [style*="--lyrics-color-active"]');
+    return page ? { el: page, full: false } : null;
+  }
+
+  // Spotify has no stable class for the sung line, only its color: the current line is the last
+  // line that is not in the "upcoming" color before the upcoming lines start.
+  function markCurrent(container) {
+    const upcoming = normColor(getComputedStyle(container).getPropertyValue("--lyrics-color-inactive").trim());
+    let current = null, seen = false;
+    for (const t of container.querySelectorAll(".lyrics-lyricsContent-text")) {
+      if (!t.textContent.trim()) continue;
+      const isUpcoming = normColor(getComputedStyle(t.parentElement).color) === upcoming;
+      if (!isUpcoming) { current = t.parentElement; seen = true; } else if (seen) break;
+    }
+    for (const w of container.querySelectorAll(".aero-ly-current")) if (w !== current) w.classList.remove("aero-ly-current");
+    if (current) current.classList.add("aero-ly-current");
+    container.classList.toggle("aero-ly-has-current", !!current);
+  }
+
+  function lyricsLoop() {
+    const o = lyricsNow;
+    const html = document.documentElement;
+    const host = o.page ? lyricsHost() : null;
+    const on = !!host && o.bg !== "song";
+    html.classList.toggle("aero-ly-bg-on", on);
+    html.classList.toggle("aero-ly-fullscreen", !!host?.full);
+    if (!on) {
+      if (lyBg) lyBg.hidden = true;
+    } else {
+      if (!lyBg) {
+        lyBg = el("div", { id: "aero-ly-bg" }, [
+          el("div", { className: "aero-ly-cover a" }), el("div", { className: "aero-ly-cover b" }),
+          el("div", { className: "aero-ly-grad" }), el("div", { className: "aero-ly-shade" }),
+        ]);
+        const canvas = document.getElementById("aero-scene");
+        if (canvas) canvas.after(lyBg); else document.body.prepend(lyBg);
+      }
+      lyBg.hidden = false;
+      lyBg.dataset.kind = o.bg;
+      const box = document.querySelector(host.full ? ".Root__cinema-view" : ".Root__main-view")?.getBoundingClientRect();
+      if (box) Object.assign(lyBg.style, { left: box.left + "px", top: box.top + "px", width: box.width + "px", height: box.height + "px" });
+      lyBg.classList.toggle("is-full", !!host.full);
+      lyBg.style.setProperty("--aero-ly-shade", String(clamp(Number(o.bgDim) || 0, 0, 0.85)));
+      const song = host.el.style.getPropertyValue("--lyrics-color-background").trim();
+      if (song) lyBg.style.setProperty("--aero-ly-song", song);
+      if (o.bg === "cover") {
+        const img = document.querySelector(".Root__now-playing-bar .cover-art-image");
+        const src = img?.currentSrc || img?.src || "";
+        if (/^https:/.test(src) && src !== lyBg.dataset.src) {
+          lyBg.dataset.src = src;
+          // ask Spotify's image CDN for the 640px version of the same cover
+          const big = src.replace(/ab67616d0000[0-9a-f]{4}/, "ab67616d0000b273");
+          lyBg.style.setProperty("--aero-ly-cover", `url("${big.replace(/"/g, "%22")}")`);
+        }
+      }
+    }
+    if (o.focus) {
+      if (host) markCurrent(host.el);
+      const card = document.querySelector('[data-testid="lyrics-npv-section"]');
+      if (card) markCurrent(card);
+    }
+  }
+  setInterval(lyricsLoop, 250);
 
   function buildLyricsPane() {
     let o = readLyrics();
@@ -3456,11 +3535,11 @@
     const save = () => { write(STORE.lyrics, JSON.stringify(o)); applyLyrics(o); };
 
     // Sample card that uses the same classes and variables as Spotify's lyrics card.
-    const mock = el("div", { className: "aero-ly-mock" });
+    const mock = el("div", { className: "aero-ly-mock aero-ly-has-current" });
     mock.setAttribute("style", "--lyrics-color-active: #ffffff; --lyrics-color-inactive: rgba(255,190,235,0.9); --lyrics-color-passed: #ffffff; --lyrics-color-background: rgb(94,0,75);");
     mock.append(el("div", { className: "aero-ly-mock-title", textContent: "Lyrics-Vorschau" }));
     [["passed", "Das war die Zeile davor"], ["active", "Diese Zeile wird gerade gesungen"], ["", "Hier kommt die nächste Zeile"], ["", "und noch eine danach"]].forEach(([state, text]) => {
-      mock.append(el("div", { className: "aero-ly-line " + state }, [el("div", { className: "lyrics-lyricsContent-text", textContent: text })]));
+      mock.append(el("div", { className: "aero-ly-line " + state + (state === "active" ? " aero-ly-current" : "") }, [el("div", { className: "lyrics-lyricsContent-text", textContent: text })]));
     });
 
     const section = (title, ...children) => [el("h3", { textContent: title }), ...children];
@@ -3524,7 +3603,17 @@
       ...section("Leuchten", chips("glow", [["none", "Aus"], ["soft", "Leicht"], ["strong", "Stark"]])),
       ...section("Karte", chips("card", [["glass", "Glas"], ["clear", "Durchsichtig"], ["dark", "Dunkel"], ["song", "Songfarbe"], ["accent", "Akzent"]])),
       ...section("Bewegung", chips("motion", [["none", "Aus"], ["float", "Schweben"], ["pulse", "Pulsieren zur Musik"]])),
-      ...section("Wo", toggles([["page", "Auch auf der großen Lyrics-Seite"]])),
+      ...section("Zeilenabstand", chips("gap", [["normal", "Normal"], ["airy", "Luftig"], ["wide", "Weit"]])),
+      toggles([["focus", "Fokus: aktuelle Zeile groß, andere unscharf"]]),
+      ...section("Wo", toggles([["page", "Auch auf der großen Lyrics-Seite und im Vollbild"]])),
+      ...section("Hintergrund (Lyrics-Seite und Vollbild)", chips("bg", [
+        ["song", "Songfarbe", "linear-gradient(135deg, #ffb8e8, #5e004b)"],
+        ["theme", "Theme", "linear-gradient(135deg, #0a1532, #7083ab)"],
+        ["cover", "Cover (unscharf)", "conic-gradient(#ff5e9a, #ffb84d, #4dd0ff, #a06bff, #ff5e9a)"],
+        ["gradient", "Farbverlauf", "linear-gradient(135deg, #5e004b, var(--spice-button))"],
+        ["dark", "Dunkel", "#060609"],
+      ])),
+      ...section("Hintergrund abdunkeln", slider("bgDim", 0, 0.85, 0.05, (v) => `${Math.round(v * 100)} %`)),
       reset,
     );
     return pane;
@@ -3568,7 +3657,7 @@
   }
 
   // Test hook for the local preview page (not used inside Spotify).
-  window.__aero = { SCENES, THEMES, SCHEMES, mountScene, adventCandlesLit, scene: () => sceneCtl };
+  window.__aero = { SCENES, THEMES, SCHEMES, mountScene, adventCandlesLit, scene: () => sceneCtl, lyrics: (o) => { const v = { ...readLyrics(), ...o }; write(STORE.lyrics, JSON.stringify(v)); applyLyrics(v); return v; } };
 
   // No stored choice yet: keep the scheme the installer set in color.ini.
   const storedScheme = read(STORE.scheme, null);

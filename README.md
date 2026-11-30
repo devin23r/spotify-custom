@@ -75,7 +75,10 @@ The same button has a second tab, **Lyrics**. It changes the lyrics preview card
 - **Leuchten**: glow around the text
 - **Karte**: Glas (blurred), Durchsichtig, Dunkel, Songfarbe, Akzent
 - **Bewegung**: lines float gently, or pulse while music plays
-- **Auch auf der großen Lyrics-Seite**: applies the look there too and lets the theme background show through
+- **Zeilenabstand**: normal, airy, wide
+- **Fokus**: the line being sung grows a little and the other lines blur softly
+- **Auch auf der großen Lyrics-Seite und im Vollbild**: applies the look to the lyrics page and Spotify's full-screen lyrics
+- **Hintergrund** (lyrics page and full screen): Songfarbe (Spotify's), Theme (the animated scene shows through), Cover (the album cover, heavily blurred and slowly moving), Farbverlauf (flowing gradient from the song color and theme accent), Dunkel; plus **abdunkeln** for readability
 - **Alles zurücksetzen**
 
 Under **Eigene Kombination** you can mix any color scheme with any background, including **Verlauf** (gradient), **Einfarbig** (plain) and **Eigenes Bild** (paste a direct `https://` image link, then click it).
