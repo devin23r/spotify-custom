@@ -65,6 +65,26 @@ body,
   background: transparent !important;
 }
 
+/* ---- Inner layers that paint their own solid background (measured on Spotify 1.3.11.2657) ---- */
+.Root__nav-bar .main-yourLibraryX-library,
+.Root__nav-bar .main-yourLibraryX-libraryContainer,
+.Root__right-sidebar .Root__right-sidebar-peek,
+.Root__right-sidebar aside,
+.Root__right-sidebar aside > div,
+.Root__globalNav {
+  background-color: transparent !important;
+}
+.Root__right-sidebar .main-nowPlayingView-section,
+.Root__right-sidebar section {
+  background-color: rgba(var(--spice-rgb-card), 0.45) !important;
+}
+.Root__right-sidebar .main-nowPlayingView-section div {
+  background-color: transparent !important;
+}
+.Root__globalNav input.main-topBar-searchBar {
+  background-color: rgba(var(--spice-rgb-card), 0.6) !important;
+}
+
 /* ---- Cards ---- */
 .main-card-card {
   background-color: rgba(var(--spice-rgb-card), 0.6) !important;
