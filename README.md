@@ -30,6 +30,10 @@ Click the palette button (**Themes**) in Spotify's top bar. Each theme card show
 | Nordlicht | Moving aurora curtains over a fir forest |
 | Galaxie | Slowly turning nebula with bright stars |
 | Mondsee | Calm lake at night: moon glitter path, rippling reflection, mist |
+| Orbit | Ringed gas giant turning slowly, moons on their orbits, comets |
+| Laternen | Sky lanterns rising from a lake at dusk, mirrored in the water |
+| Gewitter | Rolling clouds, heavy rain, branching lightning that lights up the clouds |
+| Cyberpunk | Neon city in the rain, flickering signs, flying cars, searchlights |
 | Winternacht | Snowfall in moonlight, snowy hills |
 | Regennacht | Rain in front of a city at night, distant lightning |
 | Herbstwald | Golden-hour forest, light shafts, tumbling leaves, gusts of wind |
@@ -60,7 +64,7 @@ Christmas & New Year (shown first from mid-November to 6 January):
 - **Animiert**: off = a still picture, for slower PCs (also the default when Windows is set to reduce motion).
 - **Tiefe mit der Maus**: the background shifts a little with the mouse; the Christmas scenes move their layers at different depths.
 - **Funken am Mauszeiger**: a short sparkle trail behind the cursor in the accent color.
-- **Reagiert auf Musik**: the scene slows down while music is paused, and every new song triggers something (shooting stars, the sleigh, a firework finale, a light wave, a gust of wind …).
+- **Reagiert auf Musik**: the scene slows down while music is paused, and every new song triggers something (shooting stars, the sleigh, a firework finale, a light wave, a gust of wind, a lightning strike, new lanterns …).
 
 The play button pulses and the cover glows while music plays; pages fade in when opened; covers zoom slightly on hover.
 
@@ -74,7 +78,8 @@ The same button has a second tab, **Lyrics**. It changes the lyrics preview card
 - **Ausrichtung**: left, center, right
 - **Leuchten**: glow around the text
 - **Karte**: Glas (blurred), Durchsichtig, Dunkel, Songfarbe, Akzent
-- **Bewegung**: lines float gently, or pulse while music plays
+- **Auftritt der aktuellen Zeile** (how the sung line appears): Pop, Reinrutschen (slide in), Aus der Unschärfe (blur in), Karaoke (color sweeps across), Schreibmaschine (typewriter), Neon-Flackern, Fallen (drop), Heranzoomen (zoom)
+- **Bewegung aller Zeilen**: Schweben (float), Welle (wave), Wiegen (sway), Atmen (breathe), Treiben (drift), or Pulsieren zur Musik (pulse while playing)
 - **Zeilenabstand**: normal, airy, wide
 - **Fokus**: the line being sung grows a little and the other lines blur softly
 - **Auch auf der großen Lyrics-Seite und im Vollbild**: applies the look to the lyrics page and Spotify's full-screen lyrics
