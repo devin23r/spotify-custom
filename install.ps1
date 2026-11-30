@@ -67,7 +67,9 @@ function Invoke-Spicetify([string[]]$Arguments) {
     $ErrorActionPreference = 'Continue'   # native stderr must not become a terminating error
     $out = & $spx @Arguments 2>&1 | ForEach-Object { "$_" }
     $code = $LASTEXITCODE
-    $out | ForEach-Object { Write-Host "    $_" }
+    # Hide spinner frames and empty stderr records, keep real messages.
+    $out | Where-Object { $_ -notmatch '^\s*[-\\|/] ' -and $_ -notmatch 'RemoteException' -and $_.Trim() } |
+        ForEach-Object { Write-Host "    $_" }
     $plain = ($out -join "`n") -replace "\x1b\[[0-9;]*m", ''
     return ($code -eq 0) -and -not ($plain -match '(?mi)^\s*(error|fatal)\b')
 }
