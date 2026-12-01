@@ -61,6 +61,8 @@ Christmas & New Year (shown first from mid-November to 6 January):
 
 Anime (original anime-style scenes, characters seen from behind with rim light and hair moving in the wind): **Über der Stadt** (a girl and a boy on a rooftop above the night city, shooting stars), **Bahnsteig** (two on a station platform at sunset, big clouds, power lines, petals, a train rushes by on new songs), **Regenfenster** (a girl with headphones at her desk, rain on the window, a cat on the sill), **Hanabi** (two in yukata on a hill watching fireworks).
 
+**Eigene Bilder** (your own wallpapers, e.g. anime art you like): upload images from your PC or add direct https links in the picker. They are stored only inside your Spotify (IndexedDB), never in this repo. Options: an effect on top (Kirschblüten, Regen, Schnee, Lichter, Funkeln), change the image on every song / every minute / every 5 minutes, slow camera zoom (Ken Burns), shuffle, darken. Images crossfade when they change.
+
 Seasons (Jahreszeiten): **Frühling** (dusk meadow, flowers, butterflies), **Sommerstrand** (sunset sea, palms, waves washing ashore), **Halloween** (orange moon, bats, glowing pumpkins, fog), **Herzen** (hearts rising through pink lights).
 
 **Extras** (in the picker):

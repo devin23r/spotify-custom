@@ -626,3 +626,21 @@ html.aero-ly-fullscreen.aero-ly-bg-on .Root__globalNav { visibility: hidden !imp
 @media (prefers-reduced-motion: reduce) {
   #aero-ly-bg * { animation: none !important; }
 }
+
+/* ---- Eigene Bilder (picker) ---- */
+.aero-photo h4 { margin: 12px 0 6px; font-size: 12px; font-weight: 700; color: var(--spice-subtext); text-transform: uppercase; letter-spacing: 0.04em; }
+.aero-photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin: 8px 0 4px; }
+.aero-photo-thumb { position: relative; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: rgba(var(--spice-rgb-text), 0.06); }
+.aero-photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.3s ease; }
+.aero-photo-thumb:hover img { transform: scale(1.06); }
+.aero-photo-del {
+  position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border: 0; border-radius: 50%;
+  background: rgba(0, 0, 0, 0.65); color: #fff; font-size: 16px; line-height: 24px; cursor: pointer; opacity: 0; transition: opacity 0.2s ease;
+}
+.aero-photo-thumb:hover .aero-photo-del { opacity: 1; }
+.aero-photo-add { margin-top: 8px; }
+.aero-photo-link { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.aero-photo-link .aero-input { margin-top: 0; flex: 1; }
+.aero-wide-btn { width: 100%; justify-content: center; }
+.aero-primary { margin-top: 14px; background: var(--spice-button); color: var(--spice-main); border-color: transparent; font-weight: 700; }
+.aero-primary:hover { background: var(--spice-button-active); }

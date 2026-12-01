@@ -8,6 +8,7 @@
     background: "aero:background",
     imageUrl: "aero:imageUrl",
     motion: "aero:motion",
+    photo: "aero:photo",
     cover: "aero:cover",
     shuffle: "aero:shuffle",
     shuffleDay: "aero:shuffleDay",
@@ -4565,6 +4566,193 @@
     },
   };
 
+  // =====================================================================
+  //  Eigene Bilder: your own wallpapers (stored only in this Spotify, IndexedDB), with motion on top
+  // =====================================================================
+  const PHOTO_DEFAULTS = { effect: "sakura", change: "song", kenburns: true, shuffle: false, dim: 0.25, urls: [] };
+  function readPhoto() {
+    try {
+      const v = JSON.parse(read(STORE.photo, "{}"));
+      return { ...PHOTO_DEFAULTS, ...(v && typeof v === "object" ? v : {}) };
+    } catch {
+      return { ...PHOTO_DEFAULTS };
+    }
+  }
+  const photoDb = (() => {
+    let dbp = null;
+    const open = () => dbp || (dbp = new Promise((res, rej) => {
+      const r = indexedDB.open("aero", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("images", { keyPath: "id" });
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    }));
+    const run = async (mode, fn) => {
+      const db = await open();
+      return new Promise((res, rej) => {
+        const t = db.transaction("images", mode);
+        const req = fn(t.objectStore("images"));
+        t.oncomplete = () => res(req?.result);
+        t.onerror = () => rej(t.error);
+      });
+    };
+    return {
+      all: () => run("readonly", (st) => st.getAll()),
+      add: (blob) => run("readwrite", (st) => st.put({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, blob, added: Date.now() })),
+      del: (id) => run("readwrite", (st) => st.delete(id)),
+    };
+  })();
+
+  SCENES.photo = {
+    label: "Eigene Bilder",
+    create(ctx, env) {
+      const opts = readPhoto();
+      let imgs = [], idx = 0, shownAt = 0, prev = null, lastT = 0, loaded = false, moves = [];
+      let rain, flakes, petals, bokeh, motes, glints;
+      const PETAL = (() => {
+        const c = document.createElement("canvas");
+        c.width = 32;
+        c.height = 20;
+        const g = c.getContext("2d");
+        const gr = g.createLinearGradient(0, 0, 32, 20);
+        gr.addColorStop(0, "#ffe3ee");
+        gr.addColorStop(1, "#ff9ec2");
+        g.fillStyle = gr;
+        g.beginPath();
+        g.ellipse(16, 10, 14, 7, 0, 0, TAU);
+        g.fill();
+        return c;
+      })();
+      const GL = glintSprite("255,250,235", 32);
+      (async () => {
+        const sources = [];
+        try { for (const rec of (await photoDb.all()) || []) sources.push(URL.createObjectURL(rec.blob)); } catch { /* no stored images */ }
+        for (const u of opts.urls || []) if (isSafeImageUrl(u)) sources.push(u);
+        if (opts.shuffle) sources.sort(() => Math.random() - 0.5);
+        for (const src of sources) {
+          const im = new Image();
+          im.src = src;
+          try { await im.decode(); imgs.push(im); moves.push({ x: rnd(-1, 1), y: rnd(-1, 1), z: Math.random() < 0.5 }); } catch { /* broken image or link: skip */ }
+        }
+        loaded = true;
+        shownAt = lastT;
+      })();
+      function next(t) {
+        if (imgs.length < 2) return;
+        prev = { i: idx, t0: shownAt, at: t };
+        idx = (idx + 1) % imgs.length;
+        shownAt = t;
+      }
+      // cover-fit with a slow zoom and pan (Ken Burns)
+      function drawImage(i, t0, t, alpha) {
+        const { w, h } = env;
+        const im = imgs[i], mv = moves[i];
+        const p = opts.kenburns ? Math.min(1, (t - t0) / 45) : 0;
+        const ease = p * p * (3 - 2 * p);
+        const zoom = opts.kenburns ? (mv.z ? 1.04 + 0.14 * ease : 1.18 - 0.14 * ease) : 1.0;
+        const s = Math.max(w / im.naturalWidth, h / im.naturalHeight) * zoom;
+        const dw = im.naturalWidth * s, dh = im.naturalHeight * s;
+        const px = opts.kenburns ? mv.x * ((dw - w) / 2) * (mv.z ? ease : 1 - ease) : 0;
+        const py = opts.kenburns ? mv.y * ((dh - h) / 2) * (mv.z ? ease : 1 - ease) : 0;
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(im, (w - dw) / 2 + px, (h - dh) / 2 + py, dw, dh);
+        ctx.globalAlpha = 1;
+      }
+      return {
+        resize() {
+          const { w, h, S } = env;
+          const k = Math.max(S, 0.6);
+          rain = flakes = petals = bokeh = motes = glints = null;
+          if (opts.effect === "rain") {
+            rain = [[6000, [10, 18], [10, 13], 0.7, 0.2], [11000, [18, 30], [15, 19], 1, 0.3], [26000, [30, 44], [21, 26], 1.4, 0.4]].map(([div, len, spd, lw, a]) => ({
+              lw: lw * k, a, drops: Array.from({ length: Math.round((w * h) / div) }, () => ({ x: rnd(-w * 0.2, w), y: rnd(-h, h), l: rnd(len[0], len[1]) * k, v: rnd(spd[0], spd[1]) * k })),
+            }));
+          } else if (opts.effect === "snow") {
+            flakes = makeSnow(env, 4000);
+          } else if (opts.effect === "sakura") {
+            petals = Array.from({ length: clamp(Math.round((w * h) / 20000), 25, 90) }, () => ({ x: rnd(w), y: rnd(h), s: rnd(4, 9) * k, rot: rnd(TAU), vr: rnd(-0.04, 0.04), vx: rnd(0.3, 0.9), vy: rnd(0.4, 1.0), ph: rnd(TAU), flip: rnd(TAU) }));
+          } else if (opts.effect === "lights") {
+            bokeh = makeBokehField(env, clamp(Math.round((w * h) / 35000), 14, 45), ["255,200,140", "255,150,190", "160,200,255", "255,230,190"], 18, 70);
+            motes = Array.from({ length: 50 }, () => ({ x: rnd(w), y: rnd(h), vy: rnd(-0.15, -0.04), r: rnd(1, 2.6) * k, ph: rnd(TAU) }));
+          } else if (opts.effect === "sparkle") {
+            glints = Array.from({ length: Math.round((w * h) / 9000) }, () => ({ x: rnd(w), y: rnd(h), sp: rnd(0.4, 1.4), ph: rnd(TAU), s: rnd(5, 11) * k }));
+          }
+        },
+        draw(dt, t) {
+          const { w, h, S } = env;
+          lastT = t;
+          ctx.fillStyle = "#08080c";
+          ctx.fillRect(0, 0, w, h);
+          if (!imgs.length) {
+            ctx.fillStyle = "rgba(255,255,255,0.55)";
+            ctx.font = `${Math.round(18 * Math.max(S, 0.7))}px sans-serif`;
+            ctx.textAlign = "center";
+            ctx.fillText(loaded ? "Noch keine eigenen Bilder: Themes-Knopf → Eigene Bilder" : "Bilder werden geladen …", w / 2, h * 0.5);
+            ctx.textAlign = "left";
+            return;
+          }
+          const mins = Number(opts.change);
+          if (mins > 0 && t - shownAt > mins * 60) next(t);
+          const fade = prev ? Math.min(1, (t - prev.at) / 2) : 1;
+          if (prev && fade < 1) drawImage(prev.i, prev.t0, t, 1);
+          drawImage(idx, shownAt, t, fade);
+          if (fade >= 1) prev = null;
+          ctx.fillStyle = `rgba(0,0,0,${clamp(Number(opts.dim) || 0, 0, 0.85)})`;
+          ctx.fillRect(0, 0, w, h);
+          const k = Math.max(S, 0.6);
+          if (rain) {
+            ctx.lineCap = "round";
+            for (const L of rain) {
+              ctx.strokeStyle = `rgba(190,210,240,${L.a})`;
+              ctx.lineWidth = L.lw;
+              ctx.beginPath();
+              for (const d of L.drops) {
+                d.y += d.v * dt;
+                d.x += d.v * 0.15 * dt;
+                if (d.y - d.l > h) { d.y = -rnd(0, h * 0.3); d.x = rnd(-w * 0.2, w); }
+                ctx.moveTo(d.x, d.y);
+                ctx.lineTo(d.x - 0.15 * d.l, d.y - d.l);
+              }
+              ctx.stroke();
+            }
+          }
+          if (flakes) drawSnow(ctx, env, flakes, dt, t);
+          if (petals) {
+            const px = env.px;
+            for (const p of petals) {
+              p.x += (p.vx + Math.sin(t * 0.8 + p.ph) * 0.4) * dt;
+              p.y += p.vy * dt;
+              p.rot += p.vr * dt;
+              p.flip += 0.05 * dt;
+              if (p.y > h + 10 || p.x > w + 10) { p.x = rnd(-w * 0.3, w); p.y = -10; }
+              ctx.setTransform(px, 0, 0, px, p.x * px, p.y * px);
+              ctx.rotate(p.rot);
+              ctx.scale(1, Math.max(0.15, Math.abs(Math.cos(p.flip))));
+              ctx.globalAlpha = 0.9;
+              ctx.drawImage(PETAL, -p.s, -p.s * 0.6, p.s * 2, p.s * 1.2);
+            }
+            ctx.setTransform(px, 0, 0, px, 0, 0);
+            ctx.globalAlpha = 1;
+          }
+          if (bokeh) {
+            drawBokehField(ctx, env, bokeh, dt, t);
+            ctx.globalCompositeOperation = "lighter";
+            for (const m of motes) {
+              m.y += m.vy * dt;
+              m.x += Math.sin(t * 0.6 + m.ph) * 0.12 * dt;
+              if (m.y < -5) { m.y = h + 5; m.x = rnd(w); }
+              ctx.globalAlpha = 0.3 + 0.3 * Math.sin(t * 1.6 + m.ph);
+              ctx.drawImage(GOLD_GLOW, m.x - m.r * 2, m.y - m.r * 2, m.r * 4, m.r * 4);
+            }
+            ctx.globalAlpha = 1;
+            ctx.globalCompositeOperation = "source-over";
+          }
+          if (glints) drawGlitter(ctx, glints, t, GL);
+        },
+        event(name, t) { if (opts.change === "song") next(t); },
+      };
+    },
+  };
+
   // ---- Netzwerk: drifting dots joined by lines, follows the mouse (transparent over the scheme color) ----
   SCENES.plexus = {
     label: "Netzwerk",
@@ -5002,6 +5190,93 @@
 
   const PREVIEW = { w: 176, h: 99 };
 
+  // "Eigene Bilder" section: upload from the PC (kept in IndexedDB) or add links, pick an effect.
+  function buildPhotoSection() {
+    let o = readPhoto();
+    const save = () => write(STORE.photo, JSON.stringify(o));
+    const wrap = el("div", { className: "aero-photo" });
+    const grid = el("div", { className: "aero-photo-grid" });
+    const status = el("div", { className: "aero-hint", textContent: "" });
+    const thumb = (src, onDelete) => {
+      const del = el("button", { className: "aero-photo-del", title: "Entfernen", textContent: "×" });
+      const card = el("div", { className: "aero-photo-thumb" }, [el("img", { src, loading: "lazy" }), del]);
+      del.addEventListener("click", async () => { await onDelete(); card.remove(); refreshCount(); });
+      return card;
+    };
+    const refreshCount = () => {
+      const n = grid.children.length;
+      status.textContent = n ? `${n} Bild${n === 1 ? "" : "er"} – Wechsel und Effekt unten, dann „Als Hintergrund verwenden“.` : "Noch keine Bilder. Lade welche vom PC hoch oder füge einen Bildlink ein.";
+    };
+    photoDb.all().then((list) => {
+      for (const rec of list || []) {
+        const url = URL.createObjectURL(rec.blob);
+        grid.append(thumb(url, async () => { await photoDb.del(rec.id); URL.revokeObjectURL(url); }));
+      }
+      for (const u of o.urls) grid.append(thumb(u, async () => { o.urls = o.urls.filter((x) => x !== u); save(); }));
+      refreshCount();
+    }).catch(() => refreshCount());
+
+    const file = el("input", { type: "file", accept: "image/*", multiple: true, hidden: true });
+    file.addEventListener("change", async () => {
+      for (const f of file.files) {
+        if (!f.type.startsWith("image/")) continue;
+        const id = await photoDb.add(f);
+        const url = URL.createObjectURL(f);
+        grid.append(thumb(url, async () => { await photoDb.del(id); URL.revokeObjectURL(url); }));
+      }
+      file.value = "";
+      refreshCount();
+    });
+    const upload = el("button", { className: "aero-option aero-wide-btn", textContent: "Bilder vom PC hinzufügen" });
+    upload.addEventListener("click", () => file.click());
+    const link = el("input", { className: "aero-input", type: "url", placeholder: "https://… direkter Bildlink (.jpg / .png / .webp / .gif)" });
+    const addLink = el("button", { className: "aero-option", textContent: "Link hinzufügen" });
+    addLink.addEventListener("click", () => {
+      const u = link.value.trim();
+      if (!isSafeImageUrl(u)) { status.textContent = "Bitte einen https-Bildlink einfügen."; return; }
+      if (!o.urls.includes(u)) { o.urls.push(u); save(); grid.append(thumb(u, async () => { o.urls = o.urls.filter((x) => x !== u); save(); })); }
+      link.value = "";
+      refreshCount();
+    });
+
+    const chips = (key, options) => {
+      const g = el("div", { className: "aero-grid aero-grid-tight" });
+      for (const [value, label] of options) {
+        const b = el("button", { className: "aero-option" + (String(o[key]) === String(value) ? " is-active" : "") }, [label]);
+        b.addEventListener("click", () => { o[key] = value; save(); for (const x of g.children) x.classList.toggle("is-active", x === b); });
+        g.append(b);
+      }
+      return g;
+    };
+    const toggles = el("div", { className: "aero-grid aero-grid-wide" });
+    for (const [key, label] of [["kenburns", "Langsamer Kamera-Zoom"], ["shuffle", "Zufällige Reihenfolge"]]) {
+      const b = el("button", { className: "aero-option aero-toggle" + (o[key] ? " is-active" : "") }, [el("span", { className: "aero-dot" }), label]);
+      b.addEventListener("click", () => { o[key] = !o[key]; save(); b.classList.toggle("is-active", !!o[key]); });
+      toggles.append(b);
+    }
+    const dimOut = el("span", { className: "aero-range-value", textContent: `${Math.round(o.dim * 100)} %` });
+    const dim = el("input", { className: "aero-range", type: "range", min: 0, max: 0.85, step: 0.05, value: o.dim });
+    dim.addEventListener("input", () => { o.dim = Number(dim.value); dimOut.textContent = `${Math.round(o.dim * 100)} %`; save(); });
+    const use = el("button", { className: "aero-option aero-wide-btn aero-primary", textContent: read(STORE.background, "") === "photo" ? "Änderungen übernehmen" : "Als Hintergrund verwenden" });
+    use.addEventListener("click", () => restartWith({ [STORE.background]: "photo" }));
+
+    wrap.append(
+      el("div", { className: "aero-hint", textContent: "Deine eigenen Bilder, zum Beispiel Anime-Wallpaper. Sie bleiben nur in deinem Spotify gespeichert." }),
+      grid, status,
+      el("div", { className: "aero-photo-add" }, [upload, file]),
+      el("div", { className: "aero-photo-link" }, [link, addLink]),
+      el("h4", { textContent: "Effekt darüber" }),
+      chips("effect", [["none", "Keiner"], ["sakura", "Kirschblüten"], ["rain", "Regen"], ["snow", "Schnee"], ["lights", "Lichter"], ["sparkle", "Funkeln"]]),
+      el("h4", { textContent: "Bild wechseln" }),
+      chips("change", [["song", "Bei jedem Song"], ["1", "Jede Minute"], ["5", "Alle 5 Minuten"], ["off", "Nie"]]),
+      toggles,
+      el("h4", { textContent: "Abdunkeln" }),
+      el("div", { className: "aero-range-row" }, [dim, dimOut]),
+      use,
+    );
+    return wrap;
+  }
+
   function buildPicker() {
     const currentScheme = read(STORE.scheme, null);
     const currentBg = read(STORE.background, DEFAULTS.background);
@@ -5086,6 +5361,8 @@
       ...(isXmasSeason() ? [...xmasSection, ...mainSection] : [...mainSection, ...xmasSection]),
       el("h3", { textContent: "Anime" }),
       animeGrid,
+      el("h3", { textContent: "Eigene Bilder" }),
+      buildPhotoSection(),
       el("h3", { textContent: "Jahreszeiten" }),
       seasonGrid,
       el("h3", { textContent: "Extras" }),
