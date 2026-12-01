@@ -650,3 +650,50 @@ html.aero-ly-fullscreen.aero-ly-bg-on .Root__globalNav { visibility: hidden !imp
 }
 .aero-photo-badge.is-small { background: rgba(200, 120, 20, 0.9); }
 .aero-photo-badge.is-raw { background: rgba(90, 90, 110, 0.9); }
+
+/* ---- Own popup for the picker (replaces Spicetify's modal, which can't close on Spotify 1.3.x) ---- */
+.aero-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.6);
+  animation: aero-modal-in 0.16s ease;
+}
+.aero-modal-overlay.is-closing { opacity: 0; transition: opacity 0.16s ease; }
+@keyframes aero-modal-in { from { opacity: 0; } }
+.aero-modal {
+  width: min(720px, 92vw);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--spice-card);
+  color: var(--spice-text);
+  border: 1px solid rgba(var(--spice-rgb-text), 0.08);
+  border-radius: 12px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+.aero-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px 12px;
+}
+.aero-modal-head h1 { margin: 0; font-size: 24px; font-weight: 700; }
+.aero-modal-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--spice-subtext);
+  cursor: pointer;
+}
+.aero-modal-close:hover { background: rgba(var(--spice-rgb-text), 0.1); color: var(--spice-text); }
+.aero-modal-body { overflow-y: auto; padding: 0 24px 24px; }

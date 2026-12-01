@@ -4712,9 +4712,41 @@
   // =====================================================================
   function restartWith(changes) {
     for (const [key, value] of Object.entries(changes)) write(key, value);
-    Spicetify.PopupModal.hide();
-    Spicetify.showNotification?.("Applying theme – Spotify is reloading …");
+    closeModal();
+    try { Spicetify.showNotification?.("Applying theme – Spotify is reloading …"); } catch { /* notification is optional */ }
     setTimeout(() => location.reload(), 600);
+  }
+
+  // Own popup for the picker. Spicetify.PopupModal.hide() throws on Spotify 1.3.x
+  // (ReactDOM.unmountComponentAtNode no longer exists), which broke the close button and applying themes.
+  const CLOSE_ICON = '<svg role="img" height="16" width="16" viewBox="0 0 16 16" fill="currentColor"><path d="M2.47 2.47a.75.75 0 0 1 1.06 0L8 6.94l4.47-4.47a.75.75 0 1 1 1.06 1.06L9.06 8l4.47 4.47a.75.75 0 1 1-1.06 1.06L8 9.06l-4.47 4.47a.75.75 0 0 1-1.06-1.06L6.94 8 2.47 3.53a.75.75 0 0 1 0-1.06Z"/></svg>';
+  let modalEl = null;
+  function onModalKey(e) {
+    if (e.key === "Escape" && modalEl) { e.stopPropagation(); closeModal(); }
+  }
+  function closeModal() {
+    if (!modalEl) return;
+    const m = modalEl;
+    modalEl = null;
+    document.removeEventListener("keydown", onModalKey, true);
+    m.classList.add("is-closing");
+    setTimeout(() => m.remove(), 160);
+  }
+  function showModal(title, content) {
+    if (modalEl) { modalEl.remove(); modalEl = null; }
+    const close = el("button", { className: "aero-modal-close", type: "button", title: "Close", innerHTML: CLOSE_ICON });
+    close.setAttribute("aria-label", "Close");
+    close.addEventListener("click", closeModal);
+    const panel = el("div", { className: "aero-modal" }, [
+      el("div", { className: "aero-modal-head" }, [el("h1", { textContent: title }), close]),
+      el("div", { className: "aero-modal-body" }, [content]),
+    ]);
+    panel.setAttribute("role", "dialog");
+    const overlay = el("div", { className: "aero-modal-overlay" }, [panel]);
+    overlay.addEventListener("mousedown", (e) => { if (e.target === overlay) closeModal(); });
+    document.body.append(overlay);
+    modalEl = overlay;
+    document.addEventListener("keydown", onModalKey, true);
   }
 
   function el(tag, props = {}, children = []) {
@@ -5200,7 +5232,7 @@
     }
     const root = el("div", { className: "aero-picker aero-picker-tabs" }, [tabBar, body]);
     show(read(STORE.tab, "themes") === "lyrics" ? "lyrics" : "themes");
-    Spicetify.PopupModal.display({ title: "Aero", content: root, isLarge: true });
+    showModal("Aero", root);
     // Previews start once the Themes tab is in the page and stop when the modal closes.
     for (const [canvas, id] of themes.previews) {
       mountScene(canvas, id, { size: PREVIEW, virtualWidth: PREVIEW.w * 2, fps: 30, still: themes.still });
@@ -5211,7 +5243,7 @@
     '<svg role="img" height="16" width="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a7 7 0 0 0 0 14c.9 0 1.5-.6 1.5-1.4 0-.4-.1-.7-.4-1-.2-.3-.4-.6-.4-1 0-.8.6-1.4 1.4-1.4H12a3 3 0 0 0 3-3C15 3.9 11.9 1 8 1Zm-4 7.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm2-3a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm4 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm2 3a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></svg>';
 
   function addTopbarButton() {
-    if (!window.Spicetify?.Topbar?.Button || !Spicetify.PopupModal) {
+    if (!window.Spicetify?.Topbar?.Button) {
       setTimeout(addTopbarButton, 300);
       return;
     }
