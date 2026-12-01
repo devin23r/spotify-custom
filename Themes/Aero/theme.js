@@ -53,6 +53,10 @@
     Fruehling:      { text: "FFF3F8", subtext: "C9AEC2", main: "17122A", sidebar: "130F23", player: "130F23", card: "251D3C", shadow: "000000", "selected-row": "F5DDEA", button: "FF9EC4", "button-active": "FFBFD8", "button-disabled": "4A3D5C", "tab-active": "2B2244", notification: "8FE3A0", "notification-error": "FF5C6C", misc: "3A2F55" },
     Strand:         { text: "FFF4EA", subtext: "D1B2A4", main: "1C1226", sidebar: "170F20", player: "170F20", card: "2C1E36", shadow: "000000", "selected-row": "F8E0CC", button: "FF9D5C", "button-active": "FFB884", "button-disabled": "4E3A48", "tab-active": "33233F", notification: "52D6D0", "notification-error": "FF5C5C", misc: "40304E" },
     Valentin:       { text: "FFEFF4", subtext: "D2A4B6", main: "16061A", sidebar: "120515", player: "120515", card: "2A0E2C", shadow: "000000", "selected-row": "FBD2E0", button: "FF4D7D", "button-active": "FF7A9C", "button-disabled": "4F2A42", "tab-active": "321236", notification: "FF4D7D", "notification-error": "FF3B3B", misc: "461A44" },
+    AnimeNacht:     { text: "EEEBFF", subtext: "A6A1CC", main: "080A1F", sidebar: "06081A", player: "06081A", card: "15183A", shadow: "000000", "selected-row": "DCD8FF", button: "B89CFF", "button-active": "CFBCFF", "button-disabled": "34375C", "tab-active": "1B1E46", notification: "FF8CC8", "notification-error": "FF5C7A", misc: "282B55" },
+    AnimeAbend:     { text: "FFF2EA", subtext: "D3B0A8", main: "1A1226", sidebar: "150F20", player: "150F20", card: "2A1D36", shadow: "000000", "selected-row": "F8DCCF", button: "FF9C7A", "button-active": "FFB89E", "button-disabled": "4D3A4A", "tab-active": "31223F", notification: "FFC46B", "notification-error": "FF5C5C", misc: "40304E" },
+    AnimeRegen:     { text: "F5EDE6", subtext: "B8A99C", main: "130D10", sidebar: "0F0A0C", player: "0F0A0C", card: "221A1C", shadow: "000000", "selected-row": "EBDCCF", button: "FFB46B", "button-active": "FFC98F", "button-disabled": "463A36", "tab-active": "2A2022", notification: "FFB46B", "notification-error": "FF5C5C", misc: "382C2C" },
+    Hanabi:         { text: "FFF0F6", subtext: "C8A8BC", main: "0A0612", sidebar: "08050F", player: "08050F", card: "1A1026", shadow: "000000", "selected-row": "F5D6E6", button: "FF8CC8", "button-active": "FFAED9", "button-disabled": "43304E", "tab-active": "22142E", notification: "FFC94D", "notification-error": "FF4D6D", misc: "33204A" },
     Advent:         { text: "FFF1E0", subtext: "C4A98A", main: "120B07", sidebar: "0E0805", player: "0E0805", card: "231710", shadow: "000000", "selected-row": "F5DEC2", button: "FFA94D", "button-active": "FFC27F", "button-disabled": "4A3A2C", "tab-active": "2A1B12", notification: "FFA94D", "notification-error": "FF5454", misc: "3A281C" },
   };
 
@@ -3975,6 +3979,592 @@
     },
   };
 
+  // =====================================================================
+  //  Anime-style scenes: original characters seen from behind, rim-lit silhouettes
+  // =====================================================================
+
+  // Draws a person seen from behind. (x, y) = feet (standing) or seat (sitting), u = head height.
+  // o: { girl, pose: "stand" | "sit", wind (-1..1), yukata, scarf, ponytail, headphones, bow }
+  function animePerson(ctx, x, y, u, o, t) {
+    const sit = o.pose === "sit";
+    const P = (xu, yu) => [x + xu * u, y - yu * u];
+    const L = (xu, yu) => ctx.lineTo(...P(xu, yu));
+    const M = (xu, yu) => ctx.moveTo(...P(xu, yu));
+    const Q = (cx, cy, xu, yu) => ctx.quadraticCurveTo(...P(cx, cy), ...P(xu, yu));
+    const headY = sit ? 4.15 : 6.85, shoulderY = sit ? 3.0 : 5.75, neckY = sit ? 3.28 : 6.03;
+    const sw = o.girl ? 0.68 : 0.82;
+    const wind = o.wind || 0;
+    const breathe = Math.sin(t * 1.6 + x) * 0.02;
+    ctx.beginPath();
+    // legs (standing only; sitting legs hang in front of the ledge, hidden from behind)
+    // each body part is filled on its own: overlapping sub-paths with opposite winding would cancel out
+    const part = () => { ctx.fill(); ctx.beginPath(); };
+    if (!sit) {
+      const lo = o.girl ? 0.42 : 0.55, li = o.girl ? 0.05 : 0.06;
+      if (!o.yukata) {
+        M(-lo, 3.4); L(-li, 3.4); L(-0.1, 0.15); L(-lo + 0.08, 0.15); ctx.closePath();
+        part();
+        M(li, 3.4); L(lo, 3.4); L(lo - 0.08, 0.15); L(0.1, 0.15); ctx.closePath();
+        part();
+      }
+      ctx.ellipse(...P(-0.32, 0.08), 0.3 * u, 0.12 * u, 0, 0, TAU);
+      part();
+      ctx.ellipse(...P(0.32, 0.08), 0.3 * u, 0.12 * u, 0, 0, TAU);
+      part();
+    }
+    // torso
+    const hipY = sit ? 0 : 3.3, waistW = o.girl ? 0.44 : 0.6;
+    M(-0.3, neckY);
+    Q(-sw - 0.04, neckY - 0.02, -sw, shoulderY - 0.15);
+    L(-waistW - (sit ? 0.15 : 0), hipY + (sit ? 0.3 : 0.6));
+    L(-waistW - (sit ? 0.28 : 0), hipY);
+    L(waistW + (sit ? 0.28 : 0), hipY);
+    L(waistW + (sit ? 0.15 : 0), hipY + (sit ? 0.3 : 0.6));
+    L(sw, shoulderY - 0.15);
+    Q(sw + 0.04, neckY - 0.02, 0.3, neckY);
+    ctx.closePath();
+    part();
+    // skirt / yukata hem flutter
+    if (!sit && (o.girl || o.yukata)) {
+      const top = o.yukata ? 3.9 : 3.95, hem = o.yukata ? 0.35 : 2.6, flare = o.yukata ? 0.55 : 0.9;
+      M(-waistW, top);
+      for (let i = 0; i <= 6; i++) {
+        const f = i / 6;
+        const flutter = Math.sin(t * 3 + i * 1.3) * 0.05 + wind * 0.12 * f;
+        L(-flare + f * flare * 2 + flutter, hem + (i % 2 ? 0.06 : 0));
+      }
+      L(waistW, top);
+      ctx.closePath();
+      part();
+    }
+    // arms (yukata: wide hanging sleeves)
+    for (const s of [-1, 1]) {
+      if (sit) {
+        M(s * (sw - 0.05), shoulderY - 0.1); L(s * (sw + 0.32), 1.2); L(s * 1.15, 0.08); L(s * 0.98, 0.0); L(s * (sw + 0.08), 1.25); L(s * (sw - 0.2), shoulderY - 0.5);
+      } else if (o.yukata) {
+        const sway = Math.sin(t * 2 + s) * 0.04 + wind * 0.06;
+        M(s * (sw - 0.05), shoulderY - 0.05); L(s * (sw + 0.24), 4.7); L(s * (sw + 0.3 + sway), 3.55); L(s * (sw - 0.12 + sway), 3.5); L(s * (sw - 0.12), 4.5); L(s * (sw - 0.22), shoulderY - 0.6);
+      } else {
+        M(s * (sw - 0.04), shoulderY - 0.05); L(s * (sw + 0.18), 4.4); L(s * (sw + 0.1), 3.2); L(s * (sw - 0.1), 3.22); L(s * (sw - 0.08), 4.5); L(s * (sw - 0.2), shoulderY - 0.5);
+      }
+      ctx.closePath();
+      part();
+    }
+    // neck + head
+    ctx.rect(...P(-0.17, neckY + 0.38), 0.34 * u, 0.42 * u);
+    part();
+    const [hx, hy] = P(0, headY + breathe);
+    ctx.moveTo(hx + 0.47 * u, hy);
+    ctx.ellipse(hx, hy, 0.47 * u, 0.53 * u, 0, 0, TAU);
+    ctx.fill();
+    // hair
+    ctx.beginPath();
+    if (o.girl && !o.ponytail) {
+      const len = sit ? 2.3 : 2.5;
+      const sway = (j, side) => wind * 0.16 * j + Math.sin(t * 2.1 + j * 0.9 + side * 1.7) * 0.045 * j;
+      M(-0.52, headY - 0.1);
+      Q(-0.6, headY + 0.75, 0, headY + 0.62);
+      Q(0.6, headY + 0.75, 0.52, headY - 0.1);
+      for (let j = 1; j <= 5; j++) L(0.52 + 0.05 * j + sway(j, 1), headY - 0.1 - (len * j) / 5);
+      for (let j = 5; j >= 0; j--) {
+        const xx = -0.75 + (j / 5) * 1.5;
+        L(xx * (1 + 0.05 * Math.sin(j)) + sway(5, j), headY - 0.1 - len - (j % 2 ? 0.12 : 0) + Math.sin(t * 2 + j) * 0.03);
+      }
+      for (let j = 5; j >= 1; j--) L(-0.52 - 0.05 * j + sway(j, -1), headY - 0.1 - (len * j) / 5);
+      ctx.closePath();
+    } else if (o.girl && o.ponytail) {
+      ctx.moveTo(hx + 0.5 * u, hy);
+      ctx.ellipse(hx, hy - 0.04 * u, 0.5 * u, 0.56 * u, 0, 0, TAU);
+      const swing = Math.sin(t * 1.8) * 0.18 + wind * 0.2;
+      M(-0.14, headY - 0.05);
+      Q(-0.25 + swing, headY - 0.9, -0.05 + swing * 1.6, headY - 1.7);
+      Q(0.25 + swing, headY - 0.9, 0.14, headY - 0.05);
+      ctx.closePath();
+    } else {
+      ctx.moveTo(hx + 0.51 * u, hy);
+      ctx.ellipse(hx, hy - 0.03 * u, 0.51 * u, 0.56 * u, 0, 0, TAU);
+      // strands: [angle in degrees (0 = right, 90 = down), length, how far the tip sweeps sideways]
+      for (const [deg, len, sweep] of [[192, 1.2, -0.25], [212, 1.34, -0.2], [236, 1.42, -0.1], [262, 1.46, 0.05], [288, 1.4, 0.15], [312, 1.32, 0.2], [334, 1.22, 0.25], [168, 1.16, -0.35], [12, 1.16, 0.35], [145, 1.12, -0.2], [35, 1.12, 0.2]]) {
+        const a = (deg * Math.PI) / 180;
+        const r1x = 0.5 * u, r1y = 0.55 * u;
+        const wob = Math.sin(t * 2.2 + deg) * 0.035 + wind * 0.06;
+        const ta = a + sweep * 0.5 + wob;
+        ctx.moveTo(hx + Math.cos(a - 0.3) * r1x, hy + Math.sin(a - 0.3) * r1y);
+        ctx.quadraticCurveTo(hx + Math.cos(a) * r1x * (len * 0.92), hy + Math.sin(a) * r1y * (len * 0.92), hx + Math.cos(ta) * r1x * len, hy + Math.sin(ta) * r1y * len);
+        ctx.lineTo(hx + Math.cos(a + 0.3) * r1x, hy + Math.sin(a + 0.3) * r1y);
+      }
+    }
+    ctx.fill();
+    // extras
+    if (o.bow) {
+      ctx.beginPath();
+      const [bx, by] = P(0, headY - 0.15);
+      ctx.moveTo(bx, by);
+      ctx.lineTo(bx - 0.35 * u, by - 0.18 * u);
+      ctx.lineTo(bx - 0.35 * u, by + 0.18 * u);
+      ctx.closePath();
+      ctx.moveTo(bx, by);
+      ctx.lineTo(bx + 0.35 * u, by - 0.18 * u);
+      ctx.lineTo(bx + 0.35 * u, by + 0.18 * u);
+      ctx.closePath();
+      ctx.fill();
+    }
+    if (o.yukata && o.girl) {
+      // obi bow on the back
+      ctx.beginPath();
+      const [ox, oy] = P(0, 4.35);
+      ctx.ellipse(ox - 0.32 * u, oy, 0.34 * u, 0.24 * u, -0.3, 0, TAU);
+      ctx.ellipse(ox + 0.32 * u, oy, 0.34 * u, 0.24 * u, 0.3, 0, TAU);
+      ctx.rect(ox - 0.1 * u, oy - 0.12 * u, 0.2 * u, 0.5 * u);
+      ctx.fill();
+    }
+    if (o.scarf) {
+      ctx.beginPath();
+      M(-0.1, neckY + 0.1);
+      for (let i = 1; i <= 8; i++) L(0.1 + i * 0.22 * (wind || 1), neckY + 0.05 - i * 0.05 + Math.sin(t * 5 + i * 0.8) * 0.06 * i);
+      for (let i = 8; i >= 1; i--) L(0.1 + i * 0.22 * (wind || 1), neckY - 0.22 - i * 0.05 + Math.sin(t * 5 + i * 0.8) * 0.06 * i);
+      L(-0.1, neckY - 0.15);
+      ctx.closePath();
+      ctx.fill();
+    }
+    if (o.headphones) {
+      ctx.beginPath();
+      ctx.lineWidth = 0.09 * u;
+      ctx.strokeStyle = ctx.fillStyle;
+      ctx.arc(hx, hy + 0.05 * u, 0.56 * u, Math.PI * 1.05, Math.PI * 1.95);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(hx - 0.52 * u, hy + 0.1 * u, 0.13 * u, 0.22 * u, 0, 0, TAU);
+      ctx.ellipse(hx + 0.52 * u, hy + 0.1 * u, 0.13 * u, 0.22 * u, 0, 0, TAU);
+      ctx.fill();
+    }
+  }
+  // Silhouette with a thin bright edge on the side the light comes from.
+  function rimPerson(ctx, x, y, u, o, t, body, rim, lx, ly) {
+    ctx.fillStyle = rim;
+    animePerson(ctx, x + lx * u * 0.07, y + ly * u * 0.07, u, o, t);
+    ctx.fillStyle = body;
+    animePerson(ctx, x, y, u, o, t);
+  }
+
+  // Big cumulus cloud lit from below by a low sun.
+  function cumulus(g, x, y, s, top, bottom, k) {
+    const blobs = [];
+    for (let i = 0; i < 16; i++) {
+      const a = rnd(Math.PI, TAU);
+      const d = Math.pow(Math.random(), 0.6);
+      blobs.push([x + Math.cos(a) * s * d * 1.1, y + Math.sin(a) * s * d * 0.55, s * rnd(0.25, 0.5)]);
+    }
+    blobs.push([x - s * 0.6, y, s * 0.35], [x, y + s * 0.05, s * 0.45], [x + s * 0.6, y, s * 0.35]);
+    const gr = g.createLinearGradient(0, y - s * 0.9, 0, y + s * 0.3);
+    gr.addColorStop(0, top);
+    gr.addColorStop(1, bottom);
+    g.fillStyle = gr;
+    g.beginPath();
+    for (const [bx, by, br] of blobs) { g.moveTo(bx + br, by); g.arc(bx, by, br, 0, TAU); }
+    g.fill();
+    g.save();
+    g.globalCompositeOperation = "lighter";
+    for (const [bx, by, br] of blobs) radial(g, bx, by + br * 0.6, br * 0.8, "255,190,130", 0.08);
+    g.restore();
+  }
+
+  // ---- Dachterrasse: a girl and a boy sit on a rooftop ledge above the night city, shooting stars ----
+  SCENES.anime_rooftop = {
+    label: "Über der Stadt",
+    dim: 0.05,
+    create(ctx, env) {
+      let sky, city, stars, meteors, nextMeteor, bokeh;
+      return {
+        resize() {
+          const { w, h, S } = env;
+          const k = Math.max(S, 0.6);
+          sky = env.layer();
+          let g = sky.g;
+          g.fillStyle = vgrad(g, 0, h, [[0, "#050a24"], [0.45, "#162259"], [0.75, "#4a2f7a"], [1, "#a0508a"]]);
+          g.fillRect(0, 0, w, h);
+          radial(g, w * 0.62, h * 0.75, w * 0.6, "255,140,180", 0.15);
+          drawMoon(g, w * 0.8, h * 0.2, Math.min(w, h) * 0.06, 0.8);
+          stars = makeStars(env, Math.round((w * h) / 1500), h * 0.6);
+          city = env.layer();
+          g = city.g;
+          for (const [base, hMin, hMax, col, lit] of [[h * 0.86, 0.1, 0.3, "#1a1840", 0.1], [h * 0.9, 0.06, 0.22, "#0e0c26", 0.2]]) {
+            let x = w * 0.18;
+            while (x < w + 20) {
+              const bw = rnd(26, 70) * k, bh = h * rnd(hMin, hMax);
+              g.fillStyle = col;
+              g.fillRect(x, base - bh, bw - 1.5 * k, bh + 200);
+              const ws = 3.2 * k;
+              const busy = Math.random() < 0.4 ? 2.4 : 0.5;
+              for (let wy = base - bh + ws * 2; wy < base; wy += ws * 2.4) {
+                for (let wx = x + ws; wx < x + bw - ws * 2; wx += ws * 2) {
+                  if (Math.random() < lit * busy) { g.fillStyle = `rgba(${pick(["255,210,150", "255,230,190", "170,200,255"])},${rnd(0.3, 0.8).toFixed(2)})`; g.fillRect(wx, wy, ws, ws * 1.2); }
+                }
+              }
+              x += bw;
+            }
+          }
+          // rooftop: ledge with railing and a water tank
+          g.fillStyle = "#08061a";
+          g.fillRect(-10, h * 0.84, w * 0.36, h);
+          g.fillStyle = "#14112e";
+          g.fillRect(-10, h * 0.84, w * 0.36, 3 * k);
+          g.fillStyle = "#08061a";
+          g.fillRect(w * 0.27, h * 0.7, w * 0.05, h * 0.14);
+          g.beginPath();
+          g.ellipse(w * 0.295, h * 0.7, w * 0.028, h * 0.02, 0, 0, TAU);
+          g.fill();
+          bokeh = makeBokehField(env, 26, ["255,200,140", "255,140,180", "150,180,255"], 10, 40, [w * 0.3, h * 0.6, w, h]);
+          meteors = [];
+          nextMeteor = rnd(3, 8);
+        },
+        draw(dt, t) {
+          const { w, h } = env;
+          ctx.drawImage(sky.c, 0, 0, w, h);
+          drawStars(ctx, stars, t);
+          if (t > nextMeteor) { nextMeteor = t + rnd(6, 14); spawnMeteor(env, meteors); }
+          drawMeteors(ctx, env, meteors, dt);
+          ctx.drawImage(city.c, 0, 0, w, h);
+          drawBokehField(ctx, env, bokeh, dt, t, 0, 0, 0.8);
+          const u = h * 0.052, wind = 0.6 + Math.sin(t * 0.3) * 0.3;
+          rimPerson(ctx, w * 0.105, h * 0.84, u, { girl: true, pose: "sit", wind, bow: true }, t, "#07051a", "rgba(200,170,255,0.8)", 1, -0.6);
+          rimPerson(ctx, w * 0.19, h * 0.84, u * 1.06, { pose: "sit", wind, scarf: true }, t, "#07051a", "rgba(200,170,255,0.8)", 1, -0.6);
+        },
+        event() { for (let i = 0; i < 4; i++) spawnMeteor(env, meteors, i * 8); },
+      };
+    },
+  };
+
+  // ---- Bahnsteig: two on a station platform at sunset, big clouds, power lines, petals, a passing train ----
+  SCENES.anime_station = {
+    label: "Bahnsteig",
+    dim: 0.14,
+    create(ctx, env) {
+      let sky, front, petals, train, nextTrain;
+      const PETAL = (() => {
+        const c = document.createElement("canvas");
+        c.width = 32;
+        c.height = 20;
+        const g = c.getContext("2d");
+        g.fillStyle = "#ffc6dc";
+        g.beginPath();
+        g.ellipse(16, 10, 14, 7, 0, 0, TAU);
+        g.fill();
+        return c;
+      })();
+      return {
+        resize() {
+          const { w, h, S } = env;
+          const k = Math.max(S, 0.6);
+          sky = env.layer();
+          let g = sky.g;
+          g.fillStyle = vgrad(g, 0, h * 0.75, [[0, "#26285f"], [0.4, "#6c4a8e"], [0.7, "#e07a7a"], [1, "#ffcf9a"]]);
+          g.fillRect(0, 0, w, h);
+          radial(g, w * 0.55, h * 0.72, w * 0.45, "255,220,160", 0.45);
+          for (let i = 0; i < 7; i++) cumulus(g, w * rnd(0.05, 0.95), h * rnd(0.18, 0.5), Math.min(w, h) * rnd(0.12, 0.22), "rgba(140,110,170,0.95)", "rgba(255,170,140,0.95)", k);
+          // sun rays
+          g.save();
+          g.globalCompositeOperation = "lighter";
+          for (let i = 0; i < 9; i++) {
+            const a = -Math.PI / 2 + rnd(-1.1, 1.1);
+            const sx = w * 0.55, sy = h * 0.74, len = h;
+            const gr = g.createLinearGradient(sx, sy, sx + Math.cos(a) * len, sy + Math.sin(a) * len);
+            gr.addColorStop(0, "rgba(255,220,170,0.12)");
+            gr.addColorStop(1, "rgba(255,220,170,0)");
+            g.fillStyle = gr;
+            g.beginPath();
+            g.moveTo(sx, sy);
+            g.lineTo(sx + Math.cos(a - 0.03) * len, sy + Math.sin(a - 0.03) * len);
+            g.lineTo(sx + Math.cos(a + 0.03) * len, sy + Math.sin(a + 0.03) * len);
+            g.fill();
+          }
+          g.restore();
+          // distant town
+          fillRidge(g, w, h, ridge(0.5), h * 0.78, h * 0.05, "#5a3a5e");
+          g.fillStyle = "#4a3050";
+          for (let x = 0; x < w; x += rnd(12, 40) * k) { const bh = h * rnd(0.01, 0.05); g.fillRect(x, h * 0.78 - bh, rnd(10, 30) * k, bh + 4); }
+          front = env.layer();
+          g = front.g;
+          // power poles and wires
+          g.strokeStyle = "#1a1224";
+          g.fillStyle = "#1a1224";
+          const poles = [w * 0.07, w * 0.5, w * 0.93];
+          for (const px of poles) {
+            g.fillRect(px - 4 * k, h * 0.08, 8 * k, h * 0.8);
+            g.fillRect(px - 34 * k, h * 0.12, 68 * k, 5 * k);
+            g.fillRect(px - 26 * k, h * 0.17, 52 * k, 4 * k);
+          }
+          g.lineWidth = 1.4 * k;
+          for (const [yo, xo] of [[0.12, -30], [0.12, 30], [0.17, -22], [0.17, 22]]) {
+            for (let i = 0; i < poles.length - 1; i++) {
+              const x0 = poles[i] + xo * k, x1 = poles[i + 1] + xo * k, y0 = h * yo;
+              g.beginPath();
+              g.moveTo(x0, y0);
+              g.quadraticCurveTo((x0 + x1) / 2, y0 + h * 0.06, x1, y0);
+              g.stroke();
+            }
+          }
+          // platform: canopy, pillars, floor with tactile strip
+          g.fillStyle = "#140c1c";
+          g.beginPath();
+          g.moveTo(-10, h * 0.02);
+          g.lineTo(w * 0.3, h * 0.06);
+          g.lineTo(w * 0.3, h * 0.09);
+          g.lineTo(-10, h * 0.07);
+          g.fill();
+          for (const px of [w * 0.04, w * 0.27]) g.fillRect(px, h * 0.08, 10 * k, h * 0.82);
+          g.fillStyle = vgrad(g, h * 0.87, h, [[0, "#3a2236"], [1, "#120a14"]]);
+          g.fillRect(0, h * 0.87, w, h * 0.13);
+          g.fillStyle = "#e8b84a";
+          g.fillRect(0, h * 0.872, w, 4 * k);
+          g.fillStyle = "rgba(255,200,150,0.35)";
+          g.fillRect(0, h * 0.868, w, 1.5 * k);
+          petals = Array.from({ length: 40 }, () => ({ x: rnd(w), y: rnd(h), s: rnd(4, 8) * k, rot: rnd(TAU), vr: rnd(-0.04, 0.04), vx: rnd(0.4, 1.0), vy: rnd(0.4, 0.9), ph: rnd(TAU), flip: rnd(TAU) }));
+          train = null;
+          nextTrain = rnd(8, 16);
+        },
+        draw(dt, t) {
+          const { w, h, S } = env;
+          const k = Math.max(S, 0.6);
+          ctx.drawImage(sky.c, 0, 0, w, h);
+          if (!train && t > nextTrain) train = { x: -w * 1.6, v: 38 * k };
+          if (train) {
+            train.x += train.v * dt;
+            const top = h * 0.62, bot = h * 0.865, len = w * 1.5;
+            ctx.fillStyle = "#1c1426";
+            ctx.fillRect(train.x, top, len, bot - top);
+            ctx.fillStyle = "rgba(255,225,170,0.85)";
+            for (let wx = train.x + 20 * k; wx < train.x + len - 40 * k; wx += 70 * k) ctx.fillRect(wx, top + (bot - top) * 0.2, 46 * k, (bot - top) * 0.3);
+            ctx.fillStyle = "rgba(255,255,255,0.08)";
+            ctx.fillRect(train.x - 200 * k, top, 200 * k, bot - top);
+            if (train.x > w + 50) { train = null; nextTrain = t + rnd(25, 45); }
+          }
+          ctx.drawImage(front.c, 0, 0, w, h);
+          const u = h * 0.043, wind = 0.5 + Math.sin(t * 0.4) * 0.3 + (train ? 0.6 : 0);
+          rimPerson(ctx, w * 0.13, h * 0.94, u, { girl: true, pose: "stand", wind }, t, "#140a18", "rgba(255,190,140,0.9)", 0.8, -0.4);
+          rimPerson(ctx, w * 0.2, h * 0.945, u * 1.07, { pose: "stand", wind }, t, "#140a18", "rgba(255,190,140,0.9)", 0.8, -0.4);
+          const px = env.px;
+          for (const p of petals) {
+            p.x += (p.vx + Math.sin(t * 0.8 + p.ph) * 0.4 + (train ? 2 : 0)) * dt;
+            p.y += p.vy * dt;
+            p.rot += p.vr * dt;
+            p.flip += 0.05 * dt;
+            if (p.y > h + 10 || p.x > w + 10) { p.x = rnd(-w * 0.3, w); p.y = -10; }
+            ctx.setTransform(px, 0, 0, px, p.x * px, p.y * px);
+            ctx.rotate(p.rot);
+            ctx.scale(1, Math.max(0.15, Math.abs(Math.cos(p.flip))));
+            ctx.globalAlpha = 0.85;
+            ctx.drawImage(PETAL, -p.s, -p.s * 0.6, p.s * 2, p.s * 1.2);
+          }
+          ctx.setTransform(px, 0, 0, px, 0, 0);
+          ctx.globalAlpha = 1;
+        },
+        // New song: a train rushes through.
+        event() { if (!train) train = { x: -env.w * 1.6, v: 38 * Math.max(env.S, 0.6) }; },
+      };
+    },
+  };
+
+  // ---- Regenfenster: a girl with headphones at her desk, rain on the window, warm lamp, a cat on the sill ----
+  SCENES.anime_rain = {
+    label: "Regenfenster",
+    dim: 0.04,
+    create(ctx, env) {
+      let room, outside, win, drops, streaks, flashAt = -100, nextFlash;
+      const LAMP = glowSprite("255,190,110", [[0, 0.8], [0.3, 0.35], [0.7, 0.08], [1, 0]], 128);
+      return {
+        resize() {
+          const { w, h, S } = env;
+          const k = Math.max(S, 0.6);
+          win = { x: w * 0.12, y: h * 0.1, w: w * 0.76, h: h * 0.56 };
+          outside = env.layer();
+          let g = outside.g;
+          g.fillStyle = vgrad(g, win.y, win.y + win.h, [[0, "#0c1426"], [1, "#1c2742"]]);
+          g.fillRect(win.x, win.y, win.w, win.h);
+          g.save();
+          g.beginPath();
+          g.rect(win.x, win.y, win.w, win.h);
+          g.clip();
+          g.globalCompositeOperation = "lighter";
+          for (let i = 0; i < 70; i++) radial(g, win.x + rnd(win.w), win.y + win.h * rnd(0.35, 1), rnd(8, 34) * k, pick(["255,190,110", "255,140,90", "120,190,255", "255,110,160", "255,230,170"]), rnd(0.1, 0.35));
+          g.restore();
+          room = env.layer();
+          g = room.g;
+          g.fillStyle = vgrad(g, 0, h, [[0, "#140d10"], [1, "#1e1416"]]);
+          g.fillRect(0, 0, w, h);
+          g.globalCompositeOperation = "destination-out";
+          g.fillRect(win.x, win.y, win.w, win.h);
+          g.globalCompositeOperation = "source-over";
+          g.strokeStyle = "#0b0708";
+          g.lineWidth = 14 * k;
+          g.strokeRect(win.x, win.y, win.w, win.h);
+          g.lineWidth = 8 * k;
+          g.beginPath();
+          g.moveTo(win.x + win.w / 2, win.y);
+          g.lineTo(win.x + win.w / 2, win.y + win.h);
+          g.moveTo(win.x, win.y + win.h * 0.45);
+          g.lineTo(win.x + win.w, win.y + win.h * 0.45);
+          g.stroke();
+          // sill
+          g.fillStyle = "#0b0708";
+          g.fillRect(win.x - 20 * k, win.y + win.h, win.w + 40 * k, 14 * k);
+          // desk
+          g.fillStyle = vgrad(g, h * 0.78, h, [[0, "#2a1a14"], [1, "#120a08"]]);
+          g.fillRect(0, h * 0.78, w, h * 0.22);
+          g.fillStyle = "rgba(255,190,120,0.25)";
+          g.fillRect(0, h * 0.78, w, 2 * k);
+          // books and a mug on the desk
+          g.fillStyle = "#0d0807";
+          for (const [bx, bw, bh] of [[0.62, 0.05, 0.05], [0.67, 0.035, 0.07], [0.705, 0.03, 0.04]]) g.fillRect(w * bx, h * (0.78 - bh), w * bw, h * bh);
+          g.fillRect(w * 0.36, h * 0.745, w * 0.022, h * 0.036);
+          // lamp
+          g.strokeStyle = "#0d0807";
+          g.lineWidth = 5 * k;
+          g.lineCap = "round";
+          g.beginPath();
+          g.moveTo(w * 0.4, h * 0.78);
+          g.lineTo(w * 0.38, h * 0.62);
+          g.lineTo(w * 0.34, h * 0.56);
+          g.stroke();
+          g.beginPath();
+          g.moveTo(w * 0.3, h * 0.6);
+          g.lineTo(w * 0.35, h * 0.52);
+          g.lineTo(w * 0.38, h * 0.58);
+          g.closePath();
+          g.fill();
+          drops = Array.from({ length: Math.round((win.w * win.h) / 2200) }, () => ({ x: win.x + rnd(win.w), y: win.y + rnd(win.h), r: rnd(1.2, 3.4) * k, v: 0, t0: rnd(0, 20) }));
+          streaks = Array.from({ length: Math.round((win.w * win.h) / 6000) }, () => ({ x: win.x + rnd(win.w), y: win.y + rnd(win.h), l: rnd(10, 24) * k, v: rnd(10, 16) * k }));
+          nextFlash = rnd(15, 30);
+        },
+        draw(dt, t) {
+          const { w, h, S } = env;
+          const k = Math.max(S, 0.6);
+          ctx.drawImage(outside.c, 0, 0, w, h);
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(win.x, win.y, win.w, win.h);
+          ctx.clip();
+          ctx.strokeStyle = "rgba(170,195,235,0.28)";
+          ctx.lineWidth = 1 * k;
+          ctx.beginPath();
+          for (const s of streaks) {
+            s.y += s.v * dt;
+            s.x += s.v * 0.1 * dt;
+            if (s.y > win.y + win.h) { s.y = win.y - s.l; s.x = win.x + rnd(win.w); }
+            ctx.moveTo(s.x, s.y);
+            ctx.lineTo(s.x - s.l * 0.1, s.y - s.l);
+          }
+          ctx.stroke();
+          if (t > nextFlash) { flashAt = t; nextFlash = t + rnd(18, 40); }
+          const f = t - flashAt;
+          if (f < 0.6) { ctx.fillStyle = `rgba(200,215,255,${0.25 * Math.exp(-f * 10) + (f > 0.15 ? 0.15 * Math.exp(-(f - 0.15) * 8) : 0)})`; ctx.fillRect(win.x, win.y, win.w, win.h); }
+          // drops on the glass: most sit still, now and then one runs down
+          for (const d of drops) {
+            if (d.v === 0 && Math.random() < 0.0015 * dt) d.v = rnd(1.5, 3.5) * k;
+            if (d.v) { d.y += d.v * dt; if (d.y > win.y + win.h) { d.y = win.y + rnd(win.h * 0.3); d.v = 0; } }
+            ctx.fillStyle = "rgba(200,220,255,0.25)";
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, d.r, 0, TAU);
+            ctx.fill();
+            ctx.fillStyle = "rgba(255,255,255,0.5)";
+            ctx.fillRect(d.x - d.r * 0.4, d.y - d.r * 0.5, d.r * 0.4, d.r * 0.4);
+            if (d.v) { ctx.strokeStyle = "rgba(200,220,255,0.18)"; ctx.lineWidth = d.r * 0.8; ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x, d.y - 30 * k); ctx.stroke(); }
+          }
+          ctx.restore();
+          ctx.drawImage(room.c, 0, 0, w, h);
+          ctx.globalCompositeOperation = "lighter";
+          const flick = 0.92 + 0.08 * Math.sin(t * 3);
+          ctx.globalAlpha = 0.55 * flick;
+          ctx.drawImage(LAMP, w * 0.33 - h * 0.45, h * 0.62 - h * 0.45, h * 0.9, h * 0.9);
+          ctx.globalAlpha = 1;
+          ctx.globalCompositeOperation = "source-over";
+          // cat on the sill, tail swishing
+          const cx = win.x + win.w * 0.12, cy = win.y + win.h;
+          const cu = h * 0.03;
+          ctx.fillStyle = "#0b0708";
+          ctx.beginPath();
+          ctx.ellipse(cx, cy - cu * 1.1, cu * 1.1, cu * 1.15, 0, 0, TAU);
+          ctx.ellipse(cx + cu * 0.1, cy - cu * 2.5, cu * 0.62, cu * 0.55, 0, 0, TAU);
+          ctx.moveTo(cx - cu * 0.45, cy - cu * 2.8); ctx.lineTo(cx - cu * 0.35, cy - cu * 3.4); ctx.lineTo(cx - cu * 0.05, cy - cu * 2.95);
+          ctx.moveTo(cx + cu * 0.25, cy - cu * 2.95); ctx.lineTo(cx + cu * 0.55, cy - cu * 3.4); ctx.lineTo(cx + cu * 0.7, cy - cu * 2.8);
+          ctx.fill();
+          ctx.strokeStyle = "#0b0708";
+          ctx.lineWidth = cu * 0.28;
+          ctx.lineCap = "round";
+          const sw = Math.sin(t * 1.3) * 0.8;
+          ctx.beginPath();
+          ctx.moveTo(cx + cu * 0.9, cy - cu * 0.3);
+          ctx.quadraticCurveTo(cx + cu * (2.2 + sw), cy - cu * 0.2, cx + cu * (2.0 + sw * 1.4), cy - cu * (1.6 + sw * 0.3));
+          ctx.stroke();
+          // the girl at her desk, head bobbing to the music, chair back in front of her
+          const u = h * 0.075, gx = w * 0.2;
+          const bob = Math.sin(t * 4.2) * 0.04 * u;
+          rimPerson(ctx, gx, h * 0.9 + bob, u, { girl: true, pose: "sit", ponytail: true, headphones: true, wind: 0 }, t, "#0a0606", "rgba(255,180,110,0.85)", 1, -0.3);
+          ctx.fillStyle = "#0e0807";
+          const chairW = u * 2.1;
+          ctx.beginPath();
+          ctx.roundRect?.(gx - chairW / 2, h * 0.9 - u * 1.9, chairW, u * 2.2, u * 0.25);
+          ctx.fill();
+          ctx.fillRect(gx - u * 0.12, h * 0.9, u * 0.24, h);
+        },
+        event(name, t) { flashAt = t; },
+      };
+    },
+  };
+
+  // ---- Hanabi: a girl and a boy in yukata on a hill watching fireworks over the city ----
+  SCENES.anime_hanabi = {
+    label: "Hanabi",
+    dim: 0,
+    parallax: "layers",
+    create(ctx, env) {
+      const fw = SCENES.fireworks.create(ctx, env);
+      let hill;
+      return {
+        resize() {
+          const { w, h, S } = env;
+          const k = Math.max(S, 0.6);
+          fw.resize();
+          hill = env.layer();
+          const g = hill.g;
+          // warm festival glow behind the hill so the two stand out against the sky
+          radial(g, w * 0.17, h * 0.86, h * 0.45, "255,120,170", 0.22);
+          radial(g, w * 0.17, h * 0.88, h * 0.2, "255,190,140", 0.18);
+          const hillY = (x) => h * (0.9 + Math.pow(Math.min(1, x / (w * 0.6)), 1.6) * 0.14) + Math.sin(x * 0.01) * 3 * k;
+          g.fillStyle = "#0a0712";
+          g.beginPath();
+          g.moveTo(-5, h + 5);
+          for (let x = -5; x <= w * 0.65; x += 8) g.lineTo(x, hillY(x));
+          g.lineTo(w * 0.65, h + 5);
+          g.fill();
+          g.strokeStyle = "rgba(255,150,190,0.35)";
+          g.lineWidth = 1.2 * k;
+          g.beginPath();
+          for (let x = -5; x <= w * 0.6; x += 8) g.lineTo(x, hillY(x));
+          g.stroke();
+          g.strokeStyle = "#0a0712";
+          g.lineWidth = 1.5 * k;
+          for (let i = 0; i < 160; i++) {
+            const x = rnd(0, w * 0.55), base = hillY(x);
+            g.beginPath();
+            g.moveTo(x, base + 6 * k);
+            g.lineTo(x + rnd(-4, 4) * k, base - rnd(6, 18) * k);
+            g.stroke();
+          }
+        },
+        draw(dt, t) {
+          const { w, h } = env;
+          fw.draw(dt, t);
+          ctx.drawImage(hill.c, 0, 0, w, h);
+          const u = h * 0.04;
+          rimPerson(ctx, w * 0.12, h * 0.9, u, { girl: true, pose: "stand", yukata: true, ponytail: true, wind: 0.2 }, t, "#07050c", "rgba(255,170,200,0.75)", 1, -0.5);
+          rimPerson(ctx, w * 0.185, h * 0.905, u * 1.07, { pose: "stand", yukata: true, wind: 0.2 }, t, "#07050c", "rgba(255,170,200,0.75)", 1, -0.5);
+        },
+        event(name, t) { fw.event?.(name, t); },
+      };
+    },
+  };
+
   // ---- Netzwerk: drifting dots joined by lines, follows the mouse (transparent over the scheme color) ----
   SCENES.plexus = {
     label: "Netzwerk",
@@ -4232,6 +4822,10 @@
     { name: "Schlittenfahrt", scheme: "Schlittenfahrt", bg: "sleigh", group: "xmas", hint: "Großer Mond, Hütte im Schnee, ein Schlitten mit Goldspur" },
     { name: "Kerzenschein", scheme: "Advent", bg: "advent", group: "xmas", hint: "Adventskerzen: jeden Adventssonntag brennt eine mehr" },
     { name: "Feuerwerk", scheme: "Feuerwerk", bg: "fireworks", group: "xmas", hint: "Silvester: Raketen, Goldregen, Knisterfeuer" },
+    { name: "Über der Stadt", scheme: "AnimeNacht", bg: "anime_rooftop", group: "anime", hint: "Ein Mädchen und ein Junge auf dem Dach über der nächtlichen Stadt, Sternschnuppen" },
+    { name: "Bahnsteig", scheme: "AnimeAbend", bg: "anime_station", group: "anime", hint: "Zwei am Bahnsteig im Abendrot, große Wolken, Kirschblüten, ein Zug rauscht vorbei" },
+    { name: "Regenfenster", scheme: "AnimeRegen", bg: "anime_rain", group: "anime", hint: "Ein Mädchen mit Kopfhörern am Schreibtisch, Regen am Fenster, Katze auf der Fensterbank" },
+    { name: "Hanabi", scheme: "Hanabi", bg: "anime_hanabi", group: "anime", hint: "Zwei im Yukata auf dem Hügel, Feuerwerk über der Stadt" },
     { name: "Frühling", scheme: "Fruehling", bg: "spring", group: "seasons", season: (d) => d.getMonth() >= 2 && d.getMonth() <= 4, hint: "Dämmerung über einer Wiese, Blumen, Schmetterlinge" },
     { name: "Sommerstrand", scheme: "Strand", bg: "beach", group: "seasons", season: (d) => d.getMonth() >= 5 && d.getMonth() <= 7, hint: "Sonnenuntergang, Glitzern auf dem Meer, Palmen, Wellen" },
     { name: "Halloween", scheme: "Halloween", bg: "halloween", group: "seasons", season: (d) => d.getMonth() === 9, hint: "Oranger Mond, Fledermäuse, leuchtende Kürbisse, Nebel" },
@@ -4416,9 +5010,10 @@
     const themeGrid = el("div", { className: "aero-themes" });
     const xmasGrid = el("div", { className: "aero-themes" });
     const seasonGrid = el("div", { className: "aero-themes" });
+    const animeGrid = el("div", { className: "aero-themes" });
     const previews = [];
     THEMES.forEach((th, i) => {
-      const grid = th.group === "xmas" ? xmasGrid : th.group === "seasons" ? seasonGrid : themeGrid;
+      const grid = th.group === "xmas" ? xmasGrid : th.group === "seasons" ? seasonGrid : th.group === "anime" ? animeGrid : themeGrid;
       const canvas = el("canvas", { className: "aero-preview" });
       const active = th.scheme === currentScheme && th.bg === currentBg;
       const card = el("button", { className: "aero-theme" + (active ? " is-active" : ""), title: th.hint }, [
@@ -4489,6 +5084,8 @@
     const mainSection = [el("h3", { textContent: "Themes" }), themeGrid];
     const root = el("div", { className: "aero-pane" }, [
       ...(isXmasSeason() ? [...xmasSection, ...mainSection] : [...mainSection, ...xmasSection]),
+      el("h3", { textContent: "Anime" }),
+      animeGrid,
       el("h3", { textContent: "Jahreszeiten" }),
       seasonGrid,
       el("h3", { textContent: "Extras" }),
