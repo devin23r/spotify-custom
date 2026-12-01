@@ -382,8 +382,10 @@ html.aero-ly-rainbow .aero-ly-mock {
 html.aero-ly-bg-on :is(.Root__main-view, .Root__cinema-view) [style*="--lyrics-color-active"] {
   --lyrics-color-background: transparent !important;
 }
+/* while music plays Spotify paints a song-color gradient (background-image) on the full-screen view */
 html.aero-ly-bg-on .Root__cinema-view div:not(.os-scrollbar-handle) {
   background-color: transparent !important;
+  background-image: none !important;
 }
 
 /* Text */

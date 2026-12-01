@@ -59,11 +59,15 @@ Christmas & New Year (shown first from mid-November to 6 January):
 | Kerzenschein | Advent candles with layered flickering flames; one more burns each Advent Sunday (all four outside Advent) |
 | Feuerwerk | New Year's fireworks over a city: peony, chrysanthemum, willow, ring and crackle bursts |
 
+Seasons (Jahreszeiten): **Frühling** (dusk meadow, flowers, butterflies), **Sommerstrand** (sunset sea, palms, waves washing ashore), **Halloween** (orange moon, bats, glowing pumpkins, fog), **Herzen** (hearts rising through pink lights).
+
 **Extras** (in the picker):
 
 - **Animiert**: off = a still picture, for slower PCs (also the default when Windows is set to reduce motion).
 - **Tiefe mit der Maus**: the background shifts a little with the mouse; the Christmas scenes move their layers at different depths.
 - **Funken am Mauszeiger**: a short sparkle trail behind the cursor in the accent color.
+- **Akzentfarbe vom Album-Cover**: buttons, progress bar and accents take the main color of the current cover, new on every song.
+- **Theme-Mix**: off, a random theme at every start, or a new one every day; only themes that fit the season.
 - **Reagiert auf Musik**: the scene slows down while music is paused, and every new song triggers something (shooting stars, the sleigh, a firework finale, a light wave, a gust of wind, a lightning strike, new lanterns …).
 
 The play button pulses and the cover glows while music plays; pages fade in when opened; covers zoom slightly on hover.
