@@ -4597,13 +4597,115 @@
     };
     return {
       all: () => run("readonly", (st) => st.getAll()),
-      add: (blob) => run("readwrite", (st) => st.put({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, blob, added: Date.now() })),
+      add: (rec) => run("readwrite", (st) => st.put({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, added: Date.now(), ...rec })),
+      put: (rec) => run("readwrite", (st) => st.put(rec)),
       del: (id) => run("readwrite", (st) => st.delete(id)),
     };
   })();
 
+  // ---- Image preparation: every added image is fitted to this screen once ----
+  // Target: the window's real pixel size (window × display scaling) plus 20 % for the slow zoom.
+  const screenKey = () => `${window.innerWidth}x${window.innerHeight}@${Math.min(window.devicePixelRatio || 1, 2)}`;
+  function targetSize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let tw = Math.round(window.innerWidth * dpr * 1.2), th = Math.round(window.innerHeight * dpr * 1.2);
+    const cap = 4096 / Math.max(tw, th);
+    if (cap < 1) { tw = Math.round(tw * cap); th = Math.round(th * cap); }
+    return { tw, th, screenW: Math.round(window.innerWidth * dpr), screenH: Math.round(window.innerHeight * dpr) };
+  }
+  const makeCanvas = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; };
+
+  // Crop to the screen's aspect ratio, keeping the part with the most detail (usually the character),
+  // with a slight preference for the middle.
+  function smartCrop(img, ratio) {
+    const iw = img.width, ih = img.height;
+    let cw = iw, ch = Math.round(iw / ratio);
+    if (ch > ih) { ch = ih; cw = Math.round(ih * ratio); }
+    if (cw >= iw && ch >= ih) return { x: 0, y: 0, w: iw, h: ih };
+    const sc = 160 / Math.max(iw, ih);
+    const W = Math.max(2, Math.round(iw * sc)), H = Math.max(2, Math.round(ih * sc));
+    const c = makeCanvas(W, H);
+    const g = c.getContext("2d", { willReadFrequently: true });
+    g.drawImage(img, 0, 0, W, H);
+    const d = g.getImageData(0, 0, W, H).data;
+    const lum = new Float32Array(W * H);
+    for (let i = 0; i < W * H; i++) lum[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+    const horizontal = cw < iw;
+    const n = horizontal ? W : H;
+    const line = new Float32Array(n);
+    for (let y = 1; y < H - 1; y++) {
+      for (let x = 1; x < W - 1; x++) {
+        const i = y * W + x;
+        const e = Math.abs(lum[i + 1] - lum[i - 1]) + Math.abs(lum[i + W] - lum[i - W]);
+        line[horizontal ? x : y] += e;
+      }
+    }
+    const win = Math.max(1, Math.round((horizontal ? cw : ch) * sc));
+    let best = 0, bestScore = -Infinity, sum = 0, total = 0;
+    for (let i = 0; i < n; i++) total += line[i];
+    for (let i = 0; i < win; i++) sum += line[i];
+    for (let start = 0; start + win <= n; start++) {
+      if (start > 0) sum += line[start + win - 1] - line[start - 1];
+      const centre = Math.abs(start + win / 2 - n / 2) / (n / 2);
+      const score = sum - centre * total * 0.12;
+      if (score > bestScore) { bestScore = score; best = start; }
+    }
+    const off = Math.round(best / sc);
+    return horizontal ? { x: Math.min(off, iw - cw), y: 0, w: cw, h: ch } : { x: 0, y: Math.min(off, ih - ch), w: cw, h: ch };
+  }
+
+  // Unsharp mask, used only when a small image had to be enlarged.
+  function sharpen(canvas, amount) {
+    const w = canvas.width, h = canvas.height;
+    const g = canvas.getContext("2d", { willReadFrequently: true });
+    const blur = makeCanvas(Math.round(w / 2), Math.round(h / 2));
+    const bg = blur.getContext("2d");
+    bg.imageSmoothingQuality = "high";
+    bg.drawImage(canvas, 0, 0, blur.width, blur.height);
+    const soft = makeCanvas(w, h);
+    const sg = soft.getContext("2d", { willReadFrequently: true });
+    sg.imageSmoothingQuality = "high";
+    sg.drawImage(blur, 0, 0, w, h);
+    const a = g.getImageData(0, 0, w, h), b = sg.getImageData(0, 0, w, h).data, px = a.data;
+    for (let i = 0; i < px.length; i += 4) {
+      for (let c = 0; c < 3; c++) {
+        const v = px[i + c] + amount * (px[i + c] - b[i + c]);
+        px[i + c] = v < 0 ? 0 : v > 255 ? 255 : v;
+      }
+    }
+    g.putImageData(a, 0, 0);
+  }
+
+  async function prepareImage(blob) {
+    const img = await createImageBitmap(blob);
+    const { tw, th, screenW, screenH } = targetSize();
+    const crop = smartCrop(img, tw / th);
+    // shrink in halves so big images stay crisp instead of shimmering
+    let src = img, sx = crop.x, sy = crop.y, sw = crop.w, sh = crop.h;
+    while (sw / 2 >= tw && sh / 2 >= th) {
+      const half = makeCanvas(Math.round(sw / 2), Math.round(sh / 2));
+      const hg = half.getContext("2d");
+      hg.imageSmoothingQuality = "high";
+      hg.drawImage(src, sx, sy, sw, sh, 0, 0, half.width, half.height);
+      src = half; sx = 0; sy = 0; sw = half.width; sh = half.height;
+    }
+    const out = makeCanvas(tw, th);
+    const og = out.getContext("2d");
+    og.imageSmoothingEnabled = true;
+    og.imageSmoothingQuality = "high";
+    og.drawImage(src, sx, sy, sw, sh, 0, 0, tw, th);
+    const enlarge = tw / crop.w;
+    if (enlarge > 1.15) sharpen(out, Math.min(0.7, (enlarge - 1) * 0.45));
+    let outBlob = await new Promise((res) => out.toBlob(res, "image/webp", 0.95));
+    if (!outBlob || outBlob.type !== "image/webp") outBlob = await new Promise((res) => out.toBlob(res, "image/png"));
+    const tooSmall = crop.w < screenW * 0.9 || crop.h < screenH * 0.9;
+    img.close?.();
+    return { blob: outBlob, meta: { w: tw, h: th, srcW: crop.w, srcH: crop.h, tooSmall, for: screenKey() } };
+  }
+
   SCENES.photo = {
     label: "Eigene Bilder",
+    maxDpr: 2,
     create(ctx, env) {
       const opts = readPhoto();
       let imgs = [], idx = 0, shownAt = 0, prev = null, lastT = 0, loaded = false, moves = [];
@@ -4625,13 +4727,26 @@
       const GL = glintSprite("255,250,235", 32);
       (async () => {
         const sources = [];
-        try { for (const rec of (await photoDb.all()) || []) sources.push(URL.createObjectURL(rec.blob)); } catch { /* no stored images */ }
-        for (const u of opts.urls || []) if (isSafeImageUrl(u)) sources.push(u);
+        try { for (const rec of (await photoDb.all()) || []) sources.push({ src: URL.createObjectURL(rec.blob), rec }); } catch { /* no stored images */ }
+        for (const u of opts.urls || []) if (isSafeImageUrl(u)) sources.push({ src: u });
         if (opts.shuffle) sources.sort(() => Math.random() - 0.5);
-        for (const src of sources) {
+        for (const { src, rec } of sources) {
           const im = new Image();
           im.src = src;
-          try { await im.decode(); imgs.push(im); moves.push({ x: rnd(-1, 1), y: rnd(-1, 1), z: Math.random() < 0.5 }); } catch { /* broken image or link: skip */ }
+          try { await im.decode(); } catch { continue; /* broken image or link: skip */ }
+          const slot = imgs.length;
+          imgs.push(im);
+          moves.push({ x: rnd(-1, 1), y: rnd(-1, 1), z: Math.random() < 0.5 });
+          // window or monitor changed since the image was prepared: redo it from the original in the background
+          if (rec && rec.meta?.for !== screenKey()) {
+            prepareImage(rec.orig || rec.blob).then(async ({ blob, meta }) => {
+              await photoDb.put({ ...rec, blob, orig: rec.orig || rec.blob, meta });
+              const fresh = new Image();
+              fresh.src = URL.createObjectURL(blob);
+              await fresh.decode();
+              imgs[slot] = fresh;
+            }).catch(() => {});
+          }
         }
         loaded = true;
         shownAt = lastT;
@@ -4654,6 +4769,8 @@
         const px = opts.kenburns ? mv.x * ((dw - w) / 2) * (mv.z ? ease : 1 - ease) : 0;
         const py = opts.kenburns ? mv.y * ((dh - h) / 2) * (mv.z ? ease : 1 - ease) : 0;
         ctx.globalAlpha = alpha;
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
         ctx.drawImage(im, (w - dw) / 2 + px, (h - dh) / 2 + py, dw, dh);
         ctx.globalAlpha = 1;
       }
@@ -4910,7 +5027,7 @@
       const cssH = opts.size ? opts.size.h : window.innerHeight;
       ready = cssW > 1 && cssH > 1; // window can report 0x0 while Spotify starts hidden
       if (!ready) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const dpr = Math.min(window.devicePixelRatio || 1, def.maxDpr || 1.5);
       const virt = opts.virtualWidth ? opts.virtualWidth / cssW : 1;
       env.w = cssW * virt;
       env.h = cssH * virt;
@@ -5197,9 +5314,13 @@
     const wrap = el("div", { className: "aero-photo" });
     const grid = el("div", { className: "aero-photo-grid" });
     const status = el("div", { className: "aero-hint", textContent: "" });
-    const thumb = (src, onDelete) => {
+    const badge = (meta) => {
+      if (!meta) return el("span", { className: "aero-photo-badge is-raw", textContent: "Link (nicht optimiert)" });
+      return el("span", { className: "aero-photo-badge" + (meta.tooSmall ? " is-small" : ""), textContent: meta.tooSmall ? `Klein (${meta.srcW}×${meta.srcH}) – nachgeschärft` : `✓ ${meta.w}×${meta.h}` });
+    };
+    const thumb = (src, onDelete, meta) => {
       const del = el("button", { className: "aero-photo-del", title: "Entfernen", textContent: "×" });
-      const card = el("div", { className: "aero-photo-thumb" }, [el("img", { src, loading: "lazy" }), del]);
+      const card = el("div", { className: "aero-photo-thumb" }, [el("img", { src, loading: "lazy" }), badge(meta), del]);
       del.addEventListener("click", async () => { await onDelete(); card.remove(); refreshCount(); });
       return card;
     };
@@ -5210,7 +5331,7 @@
     photoDb.all().then((list) => {
       for (const rec of list || []) {
         const url = URL.createObjectURL(rec.blob);
-        grid.append(thumb(url, async () => { await photoDb.del(rec.id); URL.revokeObjectURL(url); }));
+        grid.append(thumb(url, async () => { await photoDb.del(rec.id); URL.revokeObjectURL(url); }, rec.meta || { w: 0, h: 0 }));
       }
       for (const u of o.urls) grid.append(thumb(u, async () => { o.urls = o.urls.filter((x) => x !== u); save(); }));
       refreshCount();
@@ -5218,24 +5339,39 @@
 
     const file = el("input", { type: "file", accept: "image/*", multiple: true, hidden: true });
     file.addEventListener("change", async () => {
-      for (const f of file.files) {
-        if (!f.type.startsWith("image/")) continue;
-        const id = await photoDb.add(f);
-        const url = URL.createObjectURL(f);
-        grid.append(thumb(url, async () => { await photoDb.del(id); URL.revokeObjectURL(url); }));
-      }
+      const files = [...file.files].filter((f) => f.type.startsWith("image/"));
       file.value = "";
+      for (let i = 0; i < files.length; i++) {
+        status.textContent = `Bild ${i + 1} von ${files.length} wird für deinen Bildschirm vorbereitet …`;
+        try { await addPrepared(files[i]); } catch { status.textContent = `„${files[i].name}“ konnte nicht gelesen werden.`; }
+      }
       refreshCount();
     });
+    async function addPrepared(blob) {
+      const { blob: ready, meta } = await prepareImage(blob);
+      const id = await photoDb.add({ blob: ready, orig: blob, meta });
+      const url = URL.createObjectURL(ready);
+      grid.append(thumb(url, async () => { await photoDb.del(id); URL.revokeObjectURL(url); }, meta));
+    }
     const upload = el("button", { className: "aero-option aero-wide-btn", textContent: "Bilder vom PC hinzufügen" });
     upload.addEventListener("click", () => file.click());
     const link = el("input", { className: "aero-input", type: "url", placeholder: "https://… direkter Bildlink (.jpg / .png / .webp / .gif)" });
     const addLink = el("button", { className: "aero-option", textContent: "Link hinzufügen" });
-    addLink.addEventListener("click", () => {
+    addLink.addEventListener("click", async () => {
       const u = link.value.trim();
       if (!isSafeImageUrl(u)) { status.textContent = "Bitte einen https-Bildlink einfügen."; return; }
-      if (!o.urls.includes(u)) { o.urls.push(u); save(); grid.append(thumb(u, async () => { o.urls = o.urls.filter((x) => x !== u); save(); })); }
       link.value = "";
+      status.textContent = "Bild wird geladen und für deinen Bildschirm vorbereitet …";
+      try {
+        // download once and prepare it like an upload
+        const res = await fetch(u, { mode: "cors" });
+        const blob = await res.blob();
+        if (!res.ok || !blob.type.startsWith("image/")) throw new Error("no image");
+        await addPrepared(blob);
+      } catch {
+        // the site does not allow that: keep the link and show it as it is
+        if (!o.urls.includes(u)) { o.urls.push(u); save(); grid.append(thumb(u, async () => { o.urls = o.urls.filter((x) => x !== u); save(); }, null)); }
+      }
       refreshCount();
     });
 
@@ -5261,7 +5397,7 @@
     use.addEventListener("click", () => restartWith({ [STORE.background]: "photo" }));
 
     wrap.append(
-      el("div", { className: "aero-hint", textContent: "Deine eigenen Bilder, zum Beispiel Anime-Wallpaper. Sie bleiben nur in deinem Spotify gespeichert." }),
+      el("div", { className: "aero-hint", textContent: "Deine eigenen Bilder, zum Beispiel Anime-Wallpaper. Jedes Bild wird automatisch passend zu deinem Spotify-Fenster zugeschnitten und in voller Schärfe gespeichert – nur bei dir, nicht im Internet." }),
       grid, status,
       el("div", { className: "aero-photo-add" }, [upload, file]),
       el("div", { className: "aero-photo-link" }, [link, addLink]),
@@ -5668,7 +5804,7 @@
   }
 
   // Test hook for the local preview page (not used inside Spotify).
-  window.__aero = { SCENES, THEMES, SCHEMES, mountScene, adventCandlesLit, scene: () => sceneCtl, cover: () => { applyCoverColors(); return coverColor; }, lyrics: (o) => { const v = { ...readLyrics(), ...o }; write(STORE.lyrics, JSON.stringify(v)); applyLyrics(v); return v; } };
+  window.__aero = { SCENES, THEMES, SCHEMES, mountScene, adventCandlesLit, prepareImage, photoDb, targetSize, scene: () => sceneCtl, cover: () => { applyCoverColors(); return coverColor; }, lyrics: (o) => { const v = { ...readLyrics(), ...o }; write(STORE.lyrics, JSON.stringify(v)); applyLyrics(v); return v; } };
 
   shuffleTheme();
   // No stored choice yet: keep the scheme the installer set in color.ini.
