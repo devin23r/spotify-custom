@@ -267,7 +267,7 @@
 
   // Snowfall shared by the winter scenes: three depths, sway, slowly changing wind.
   const FLAKE = glowSprite("255,255,255", [[0, 1], [0.35, 0.8], [0.7, 0.2], [1, 0]], 32);
-  function makeSnow(env, div = 3500) {
+  function makeSnow(env, div = 5000) {
     return Array.from({ length: Math.round((env.w * env.h) / div) }, () => {
       const d = Math.pow(Math.random(), 1.6);
       return { x: rnd(env.w), y: rnd(env.h), d, r: (0.8 + d * 2.6) * Math.max(env.S, 0.6), vy: 0.25 + d * 1.1, sw: rnd(0.2, 0.6) * (0.4 + d), sp: rnd(0.4, 1.2), ph: rnd(TAU), a: 0.35 + d * 0.6 };
@@ -322,7 +322,7 @@
 
   // ---- Sternennacht: Milky Way, twinkling stars, shooting stars, mountains ----
   SCENES.stars = {
-    label: "Sternennacht",
+    label: "Starry Night",
     dim: 0.06,
     create(ctx, env) {
       let sky, land, stars, meteors, nextMeteor;
@@ -391,7 +391,7 @@
 
   // ---- Nordlicht: moving aurora curtains over a fir forest ----
   SCENES.aurora = {
-    label: "Nordlicht",
+    label: "Northern Lights",
     dim: 0.05,
     create(ctx, env) {
       let sky, land, low, stars, ribbons, flareAt = -100;
@@ -476,7 +476,7 @@
 
   // ---- Galaxie: slowly turning nebula clouds with bright stars ----
   SCENES.nebula = {
-    label: "Galaxie",
+    label: "Galaxy",
     dim: 0.25,
     create(ctx, env) {
       let tex1, tex2, size, stars, bright;
@@ -660,7 +660,7 @@
 
   // ---- Regennacht: rain in front of a blurred city at night, distant lightning ----
   SCENES.rain = {
-    label: "Regennacht",
+    label: "Rainy Night",
     dim: 0.04,
     create(ctx, env) {
       let bg, layers, flashAt, nextFlash, lastT = 0;
@@ -745,7 +745,7 @@
 
   // ---- Winternacht: snowfall, moon, snowy hills with firs ----
   SCENES.snow = {
-    label: "Winternacht",
+    label: "Winter Night",
     dim: 0.06,
     create(ctx, env) {
       let bg, flakes;
@@ -786,7 +786,7 @@
           g.fillStyle = "#060c18";
           for (let x = -10; x < w + 10; x += rnd(60, 180) * Math.max(S, 0.5)) fir(g, x, h * 0.97 - h * 0.08 * ridgeAt(near, x / w) + 4, h * rnd(0.1, 0.2));
 
-          flakes = makeSnow(env, 3500);
+          flakes = makeSnow(env);
         },
         draw(dt, t) {
           ctx.drawImage(bg.c, 0, 0, env.w, env.h);
@@ -798,7 +798,7 @@
 
   // ---- Glühwürmchen: misty fir forest at night with blinking fireflies ----
   SCENES.fireflies = {
-    label: "Glühwürmchen",
+    label: "Fireflies",
     dim: 0.03,
     create(ctx, env) {
       let bg, flies;
@@ -860,7 +860,7 @@
 
   // ---- Tiefsee: light shafts, rising bubbles, drifting particles, jellyfish ----
   SCENES.deepsea = {
-    label: "Tiefsee",
+    label: "Deep Sea",
     dim: 0.08,
     create(ctx, env) {
       let bg, rays, snow, bubbles, jellies;
@@ -1123,7 +1123,7 @@
 
   // ---- Flüssig: big soft color blobs floating like a lava lamp (rendered tiny, scaled up) ----
   SCENES.fluid = {
-    label: "Flüssig",
+    label: "Fluid",
     dim: 0.18,
     resolution: 0.12,
     create(ctx, env) {
@@ -1152,7 +1152,7 @@
 
   // ---- Glut: rising sparks over a glowing fire bed ----
   SCENES.embers = {
-    label: "Glut",
+    label: "Embers",
     dim: 0.04,
     create(ctx, env) {
       let bg, sparks;
@@ -1208,7 +1208,7 @@
 
   // ---- Warp-Flug: calm flight through a star field ----
   SCENES.warp = {
-    label: "Warp-Flug",
+    label: "Warp Flight",
     dim: 0,
     create(ctx, env) {
       let stars, bg, boostAt = -100, lastT = 0;
@@ -1556,7 +1556,7 @@
 
   // ---- Heiligabend: moonlit valley village, snowy firs in front, chimney smoke, decorated fir ----
   SCENES.village = {
-    label: "Heiligabend",
+    label: "Christmas Eve",
     dim: 0.03,
     parallax: "layers",
     create(ctx, env) {
@@ -1790,7 +1790,7 @@
 
   // ---- Tannenzweige: close-up fir branches framing the window, swaying glass baubles, warm bokeh ----
   SCENES.xmastree = {
-    label: "Tannenzweige",
+    label: "Fir Branches",
     dim: 0.02,
     parallax: "layers",
     create(ctx, env) {
@@ -1923,7 +1923,7 @@
 
   // ---- Lichterkette: draped warm-white fairy lights and light curtains at the sides, deep bokeh behind ----
   SCENES.fairylights = {
-    label: "Lichterkette",
+    label: "Fairy Lights",
     dim: 0.02,
     parallax: "layers",
     create(ctx, env) {
@@ -2024,7 +2024,7 @@
 
   // ---- Schlittenfahrt: big moon, snowy forest in layers; a sleigh with reindeer flies by with a golden trail ----
   SCENES.sleigh = {
-    label: "Schlittenfahrt",
+    label: "Sleigh Ride",
     dim: 0.03,
     parallax: "layers",
     create(ctx, env) {
@@ -2309,7 +2309,7 @@
 
   // ---- Kerzenschein: four Advent candles at the sides with layered, flickering flames; one more lit each Advent Sunday ----
   SCENES.advent = {
-    label: "Kerzenschein",
+    label: "Candlelight",
     dim: 0,
     parallax: "layers",
     create(ctx, env) {
@@ -2530,7 +2530,7 @@
 
   // ---- Feuerwerk: rockets over a city at night; peony, chrysanthemum, willow, ring and crackle bursts ----
   SCENES.fireworks = {
-    label: "Feuerwerk",
+    label: "Fireworks",
     dim: 0,
     parallax: "layers",
     create(ctx, env) {
@@ -2720,7 +2720,7 @@
 
   // ---- Mondsee: calm lake at night; moon glitter path, rippling reflection, mist and rings on the water ----
   SCENES.moonlake = {
-    label: "Mondsee",
+    label: "Moon Lake",
     dim: 0.03,
     create(ctx, env) {
       let sky, refl, stars, hz, mx, mr, rows, ripples, nextRipple, mist;
@@ -2825,7 +2825,7 @@
 
   // ---- Herbstwald: golden-hour forest, light shafts, tumbling maple leaves, gusts of wind ----
   SCENES.autumn = {
-    label: "Herbstwald",
+    label: "Autumn Forest",
     dim: 0.12,
     create(ctx, env) {
       let bg, leaves, rays, motes, gustAt = -100, nextGust = 5;
@@ -2974,7 +2974,7 @@
 
   // ---- Gewitter: rolling clouds, heavy rain, branching lightning that lights up the clouds ----
   SCENES.storm = {
-    label: "Gewitter",
+    label: "Thunderstorm",
     dim: 0.04,
     create(ctx, env) {
       let sky, clouds, clouds2, land, layers, bolts, nextBolt, flash, lastT = 0;
@@ -3226,7 +3226,7 @@
 
   // ---- Laternen: sky lanterns rising from a lake at dusk, mirrored in the water ----
   SCENES.lanterns = {
-    label: "Laternen",
+    label: "Lanterns",
     dim: 0.04,
     create(ctx, env) {
       let bg, hz, lanterns, spawnQueue = 0;
@@ -3629,7 +3629,7 @@
 
   // ---- Frühling: spring dusk, swaying meadow, flowers, butterflies, pollen ----
   SCENES.spring = {
-    label: "Frühling",
+    label: "Spring",
     dim: 0.12,
     create(ctx, env) {
       let bg, blades, flowers, flies, motes, ground;
@@ -3749,7 +3749,7 @@
 
   // ---- Sommerstrand: sunset over the sea, golden glitter, waves washing ashore, palms swaying ----
   SCENES.beach = {
-    label: "Sommerstrand",
+    label: "Summer Beach",
     dim: 0.14,
     create(ctx, env) {
       let bg, hz, shore, rows, palms, birds, surgeAt = -100;
@@ -3906,7 +3906,7 @@
 
   // ---- Herzen: hearts rising through pink bokeh, sparkles ----
   SCENES.hearts = {
-    label: "Herzen",
+    label: "Hearts",
     dim: 0.06,
     create(ctx, env) {
       let bg, bokeh, hearts, glints;
@@ -3977,7 +3977,7 @@
   };
 
   // =====================================================================
-  //  Eigene Bilder: your own wallpapers (stored only in this Spotify, IndexedDB), with motion on top
+  //  My Images: your own wallpapers (stored only in this Spotify, IndexedDB), with motion on top
   // =====================================================================
   const PHOTO_DEFAULTS = { effect: "sakura", change: "song", kenburns: true, shuffle: false, dim: 0.25, urls: [] };
   function readPhoto() {
@@ -4114,7 +4114,7 @@
   }
 
   SCENES.photo = {
-    label: "Eigene Bilder",
+    label: "My Images",
     maxDpr: 2,
     create(ctx, env) {
       const opts = readPhoto();
@@ -4213,7 +4213,7 @@
             ctx.fillStyle = "rgba(255,255,255,0.55)";
             ctx.font = `${Math.round(18 * Math.max(S, 0.7))}px sans-serif`;
             ctx.textAlign = "center";
-            ctx.fillText(loaded ? "Noch keine eigenen Bilder: Themes-Knopf → Eigene Bilder" : "Bilder werden geladen …", w / 2, h * 0.5);
+            ctx.fillText(loaded ? "No images yet: Themes button → My Images" : "Loading images …", w / 2, h * 0.5);
             ctx.textAlign = "left";
             return;
           }
@@ -4282,7 +4282,7 @@
 
   // ---- Netzwerk: drifting dots joined by lines, follows the mouse (transparent over the scheme color) ----
   SCENES.plexus = {
-    label: "Netzwerk",
+    label: "Network",
     transparent: true,
     create(ctx, env) {
       let points;
@@ -4442,7 +4442,8 @@
       env.w = cssW * virt;
       env.h = cssH * virt;
       env.S = clamp(Math.sqrt(env.w * env.h) / 1300, 0.5, 2);
-      const res = def.resolution || 1;
+      // Full-screen backgrounds render at 75 % and are stretched by CSS: they are soft anyway and this cuts the drawing work almost in half.
+      const res = def.resolution || (opts.size ? 1 : 0.75);
       canvas.width = Math.max(1, Math.round(cssW * dpr * res));
       canvas.height = Math.max(1, Math.round(cssH * dpr * res));
       env.px = canvas.width / env.w;
@@ -4468,7 +4469,9 @@
         if (!ready) return;
         if (opts.still) { cancelAnimationFrame(raf); return; } // the still frame was painted by resize()
       }
-      if (now - last < 1000 / fps - 2) return;
+      // While Spotify is not the active window (e.g. during a game) the background runs at 12 fps.
+      const target = opts.size || document.hasFocus() ? fps : Math.min(fps, 12);
+      if (now - last < 1000 / target - 2) return;
       const rdt = last ? Math.min((now - last) / 16.667, 4) : 1;
       last = now;
       // Ease towards the target speed (slower while the music is paused).
@@ -4510,44 +4513,53 @@
   //  Themes = scene + matching color scheme
   // =====================================================================
   const THEMES = [
-    { name: "Sternennacht", scheme: "Sternennacht", bg: "stars", hint: "Milchstraße, funkelnde Sterne, Sternschnuppen" },
-    { name: "Nordlicht", scheme: "Nordlicht", bg: "aurora", hint: "Polarlicht über einem Tannenwald" },
-    { name: "Galaxie", scheme: "Galaxie", bg: "nebula", hint: "Sich langsam drehender Nebel" },
-    { name: "Mondsee", scheme: "Mondsee", bg: "moonlake", hint: "Mondlicht glitzert auf einem stillen See" },
-    { name: "Orbit", scheme: "Orbit", bg: "orbit", hint: "Gasriese mit Ringen, Monde, Kometen" },
-    { name: "Laternen", scheme: "Laternen", bg: "lanterns", hint: "Himmelslaternen steigen über einem See auf" },
-    { name: "Winternacht", scheme: "Winternacht", bg: "snow", hint: "Schneefall im Mondlicht" },
-    { name: "Gewitter", scheme: "Gewitter", bg: "storm", hint: "Ziehende Wolken, Starkregen, verästelte Blitze" },
-    { name: "Cyberpunk", scheme: "Cyberpunk", bg: "cyberpunk", hint: "Neonstadt im Regen, flackernde Schilder, fliegende Autos" },
-    { name: "Regennacht", scheme: "Regennacht", bg: "rain", hint: "Regen vor einer Stadt bei Nacht, ferne Blitze" },
-    { name: "Herbstwald", scheme: "Herbst", bg: "autumn", hint: "Goldenes Licht, fallende Ahornblätter, Windböen" },
-    { name: "Glühwürmchen", scheme: "Waldnacht", bg: "fireflies", hint: "Nebliger Wald mit blinkenden Glühwürmchen" },
-    { name: "Tiefsee", scheme: "Tiefsee", bg: "deepsea", hint: "Lichtstrahlen, Quallen, Luftblasen" },
-    { name: "Synthwave", scheme: "Synthwave", bg: "synthwave", hint: "Retro-Sonne und Neon-Gitter" },
-    { name: "Sakura", scheme: "Sakura", bg: "sakura", hint: "Kirschblüten in der Dämmerung" },
-    { name: "Glut", scheme: "Ember", bg: "embers", hint: "Aufsteigende Funken" },
-    { name: "Bokeh", scheme: "Bokeh", bg: "bokeh", hint: "Weiche, unscharfe Lichter" },
-    { name: "Flüssig", scheme: "Fluid", bg: "fluid", hint: "Fließende Farbwolken" },
-    { name: "Warp-Flug", scheme: "Warp", bg: "warp", hint: "Ruhiger Flug durch die Sterne" },
-    { name: "Matrix", scheme: "Matrix", bg: "matrix", hint: "Fallende Zeichen" },
-    { name: "Netzwerk", scheme: "Void", bg: "plexus", hint: "Punkte und Linien, folgen der Maus" },
-    { name: "Heiligabend", scheme: "Weihnachtsdorf", bg: "village", group: "xmas", hint: "Verschneites Tal mit Dorf und Kirche, Tannen mit Lichtern, Mondlicht" },
-    { name: "Tannenzweige", scheme: "Christbaum", bg: "xmastree", group: "xmas", hint: "Tannenzweige mit schwingenden Glaskugeln und warmen Lichtern" },
-    { name: "Lichterkette", scheme: "Lichterkette", bg: "fairylights", group: "xmas", hint: "Lichterketten oben und an den Seiten, Lichtwellen" },
-    { name: "Schlittenfahrt", scheme: "Schlittenfahrt", bg: "sleigh", group: "xmas", hint: "Großer Mond, Hütte im Schnee, ein Schlitten mit Goldspur" },
-    { name: "Kerzenschein", scheme: "Advent", bg: "advent", group: "xmas", hint: "Adventskerzen: jeden Adventssonntag brennt eine mehr" },
-    { name: "Feuerwerk", scheme: "Feuerwerk", bg: "fireworks", group: "xmas", hint: "Silvester: Raketen, Goldregen, Knisterfeuer" },
-    { name: "Frühling", scheme: "Fruehling", bg: "spring", group: "seasons", season: (d) => d.getMonth() >= 2 && d.getMonth() <= 4, hint: "Dämmerung über einer Wiese, Blumen, Schmetterlinge" },
-    { name: "Sommerstrand", scheme: "Strand", bg: "beach", group: "seasons", season: (d) => d.getMonth() >= 5 && d.getMonth() <= 7, hint: "Sonnenuntergang, Glitzern auf dem Meer, Palmen, Wellen" },
-    { name: "Halloween", scheme: "Halloween", bg: "halloween", group: "seasons", season: (d) => d.getMonth() === 9, hint: "Oranger Mond, Fledermäuse, leuchtende Kürbisse, Nebel" },
-    { name: "Herzen", scheme: "Valentin", bg: "hearts", group: "seasons", season: (d) => d.getMonth() === 1 && d.getDate() <= 15, hint: "Aufsteigende Herzen, rosa Lichter" },
+    { name: "Starry Night", scheme: "Sternennacht", bg: "stars", hint: "Milky Way, twinkling stars, shooting stars" },
+    { name: "Northern Lights", scheme: "Nordlicht", bg: "aurora", hint: "Aurora over a fir forest" },
+    { name: "Galaxy", scheme: "Galaxie", bg: "nebula", hint: "Slowly turning nebula" },
+    { name: "Moon Lake", scheme: "Mondsee", bg: "moonlake", hint: "Moonlight glittering on a calm lake" },
+    { name: "Orbit", scheme: "Orbit", bg: "orbit", hint: "Ringed gas giant, moons, comets" },
+    { name: "Lanterns", scheme: "Laternen", bg: "lanterns", hint: "Sky lanterns rising over a lake" },
+    { name: "Winter Night", scheme: "Winternacht", bg: "snow", hint: "Snowfall in moonlight" },
+    { name: "Thunderstorm", scheme: "Gewitter", bg: "storm", hint: "Rolling clouds, heavy rain, branching lightning" },
+    { name: "Cyberpunk", scheme: "Cyberpunk", bg: "cyberpunk", hint: "Neon city in the rain, flickering signs, flying cars" },
+    { name: "Rainy Night", scheme: "Regennacht", bg: "rain", hint: "Rain over a city at night, distant lightning" },
+    { name: "Autumn Forest", scheme: "Herbst", bg: "autumn", hint: "Golden light, falling maple leaves, gusts of wind" },
+    { name: "Fireflies", scheme: "Waldnacht", bg: "fireflies", hint: "Misty forest with blinking fireflies" },
+    { name: "Deep Sea", scheme: "Tiefsee", bg: "deepsea", hint: "Light rays, jellyfish, bubbles" },
+    { name: "Synthwave", scheme: "Synthwave", bg: "synthwave", hint: "Retro sun and neon grid" },
+    { name: "Sakura", scheme: "Sakura", bg: "sakura", hint: "Cherry blossoms at dusk" },
+    { name: "Embers", scheme: "Ember", bg: "embers", hint: "Rising sparks" },
+    { name: "Bokeh", scheme: "Bokeh", bg: "bokeh", hint: "Soft, blurred lights" },
+    { name: "Fluid", scheme: "Fluid", bg: "fluid", hint: "Flowing color clouds" },
+    { name: "Warp Flight", scheme: "Warp", bg: "warp", hint: "Calm flight through the stars" },
+    { name: "Matrix", scheme: "Matrix", bg: "matrix", hint: "Falling glyphs" },
+    { name: "Network", scheme: "Void", bg: "plexus", hint: "Dots and lines that follow the mouse" },
+    { name: "Christmas Eve", scheme: "Weihnachtsdorf", bg: "village", group: "xmas", hint: "Snowy valley with a village and church, firs with lights, moonlight" },
+    { name: "Fir Branches", scheme: "Christbaum", bg: "xmastree", group: "xmas", hint: "Fir branches with swaying glass baubles and warm lights" },
+    { name: "Fairy Lights", scheme: "Lichterkette", bg: "fairylights", group: "xmas", hint: "Fairy lights along the top and sides, light waves" },
+    { name: "Sleigh Ride", scheme: "Schlittenfahrt", bg: "sleigh", group: "xmas", hint: "Big moon, a cabin in the snow, a sleigh with a golden trail" },
+    { name: "Candlelight", scheme: "Advent", bg: "advent", group: "xmas", hint: "Advent candles: one more burns each Advent Sunday" },
+    { name: "Fireworks", scheme: "Feuerwerk", bg: "fireworks", group: "xmas", hint: "New Year's Eve: rockets, golden rain, crackling bursts" },
+    { name: "Spring", scheme: "Fruehling", bg: "spring", group: "seasons", season: (d) => d.getMonth() >= 2 && d.getMonth() <= 4, hint: "Dusk over a meadow, flowers, butterflies" },
+    { name: "Summer Beach", scheme: "Strand", bg: "beach", group: "seasons", season: (d) => d.getMonth() >= 5 && d.getMonth() <= 7, hint: "Sunset, glitter on the sea, palms, waves" },
+    { name: "Halloween", scheme: "Halloween", bg: "halloween", group: "seasons", season: (d) => d.getMonth() === 9, hint: "Orange moon, bats, glowing pumpkins, fog" },
+    { name: "Hearts", scheme: "Valentin", bg: "hearts", group: "seasons", season: (d) => d.getMonth() === 1 && d.getDate() <= 15, hint: "Rising hearts, pink lights" },
   ];
   // Themes that fit today (used by the theme shuffle).
   const themeFitsToday = (th, d = new Date()) => (th.group === "xmas" ? isXmasSeason(d) : th.season ? th.season(d) : true);
   // Christmas and New Year themes come first from mid-November until 6 January.
   const isXmasSeason = (d = new Date()) => (d.getMonth() === 10 && d.getDate() >= 15) || d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6);
 
-  const STATIC_BACKGROUNDS = { gradient: "Verlauf", none: "Einfarbig", image: "Eigenes Bild" };
+  // English names for the color schemes; the keys stay as they are so saved settings and -Scheme keep working.
+  const SCHEME_LABELS = {
+    Sternennacht: "Starry Night", Nordlicht: "Northern Lights", Galaxie: "Galaxy", Regennacht: "Rainy Night",
+    Winternacht: "Winter Night", Waldnacht: "Forest Night", Tiefsee: "Deep Sea", Weihnachtsdorf: "Christmas Village",
+    Lichterkette: "Fairy Lights", Christbaum: "Christmas Tree", Schlittenfahrt: "Sleigh Ride", Feuerwerk: "Fireworks",
+    Mondsee: "Moon Lake", Herbst: "Autumn", Gewitter: "Thunderstorm", Laternen: "Lanterns", Fruehling: "Spring",
+    Strand: "Beach", Valentin: "Valentine",
+  };
+
+  const STATIC_BACKGROUNDS = { gradient: "Gradient", none: "Solid color", image: "Image link" };
   const backgroundLabel = (kind) => STATIC_BACKGROUNDS[kind] ?? SCENES[kind]?.label;
   const optionOn = (key) => read(key, "on") !== "off";
   const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -4576,7 +4588,7 @@
         window.addEventListener("mousemove", (e) => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
         document.addEventListener("mouseleave", () => { mouse.x = mouse.y = -1e4; });
         sceneCtl = mountScene(canvas, kind, {
-          mouse, fps: 40, still: motionOff(),
+          mouse, fps: 30, still: motionOff(),
           parallax: optionOn(STORE.parallax), trail: optionOn(STORE.trail),
         });
       };
@@ -4701,7 +4713,7 @@
   function restartWith(changes) {
     for (const [key, value] of Object.entries(changes)) write(key, value);
     Spicetify.PopupModal.hide();
-    Spicetify.showNotification?.("Theme wird angewendet – Spotify lädt neu …");
+    Spicetify.showNotification?.("Applying theme – Spotify is reloading …");
     setTimeout(() => location.reload(), 600);
   }
 
@@ -4713,7 +4725,7 @@
 
   const PREVIEW = { w: 176, h: 99 };
 
-  // "Eigene Bilder" section: upload from the PC (kept in IndexedDB) or add links, pick an effect.
+  // "My Images" section: upload from the PC (kept in IndexedDB) or add links, pick an effect.
   function buildPhotoSection() {
     let o = readPhoto();
     const save = () => write(STORE.photo, JSON.stringify(o));
@@ -4721,18 +4733,18 @@
     const grid = el("div", { className: "aero-photo-grid" });
     const status = el("div", { className: "aero-hint", textContent: "" });
     const badge = (meta) => {
-      if (!meta) return el("span", { className: "aero-photo-badge is-raw", textContent: "Link (nicht optimiert)" });
-      return el("span", { className: "aero-photo-badge" + (meta.tooSmall ? " is-small" : ""), textContent: meta.tooSmall ? `Klein (${meta.srcW}×${meta.srcH}) – nachgeschärft` : `✓ ${meta.w}×${meta.h}` });
+      if (!meta) return el("span", { className: "aero-photo-badge is-raw", textContent: "Link (not optimized)" });
+      return el("span", { className: "aero-photo-badge" + (meta.tooSmall ? " is-small" : ""), textContent: meta.tooSmall ? `Small (${meta.srcW}×${meta.srcH}) – sharpened` : `✓ ${meta.w}×${meta.h}` });
     };
     const thumb = (src, onDelete, meta) => {
-      const del = el("button", { className: "aero-photo-del", title: "Entfernen", textContent: "×" });
+      const del = el("button", { className: "aero-photo-del", title: "Remove", textContent: "×" });
       const card = el("div", { className: "aero-photo-thumb" }, [el("img", { src, loading: "lazy" }), badge(meta), del]);
       del.addEventListener("click", async () => { await onDelete(); card.remove(); refreshCount(); });
       return card;
     };
     const refreshCount = () => {
       const n = grid.children.length;
-      status.textContent = n ? `${n} Bild${n === 1 ? "" : "er"} – Wechsel und Effekt unten, dann „Als Hintergrund verwenden“.` : "Noch keine Bilder. Lade welche vom PC hoch oder füge einen Bildlink ein.";
+      status.textContent = n ? `${n} image${n === 1 ? "" : "s"} – pick the change and effect below, then “Use as background”.` : "No images yet. Upload some from your PC or paste an image link.";
     };
     photoDb.all().then((list) => {
       for (const rec of list || []) {
@@ -4748,8 +4760,8 @@
       const files = [...file.files].filter((f) => f.type.startsWith("image/"));
       file.value = "";
       for (let i = 0; i < files.length; i++) {
-        status.textContent = `Bild ${i + 1} von ${files.length} wird für deinen Bildschirm vorbereitet …`;
-        try { await addPrepared(files[i]); } catch { status.textContent = `„${files[i].name}“ konnte nicht gelesen werden.`; }
+        status.textContent = `Preparing image ${i + 1} of ${files.length} for your screen …`;
+        try { await addPrepared(files[i]); } catch { status.textContent = `“${files[i].name}” could not be read.`; }
       }
       refreshCount();
     });
@@ -4759,15 +4771,15 @@
       const url = URL.createObjectURL(ready);
       grid.append(thumb(url, async () => { await photoDb.del(id); URL.revokeObjectURL(url); }, meta));
     }
-    const upload = el("button", { className: "aero-option aero-wide-btn", textContent: "Bilder vom PC hinzufügen" });
+    const upload = el("button", { className: "aero-option aero-wide-btn", textContent: "Add images from your PC" });
     upload.addEventListener("click", () => file.click());
-    const link = el("input", { className: "aero-input", type: "url", placeholder: "https://… direkter Bildlink (.jpg / .png / .webp / .gif)" });
-    const addLink = el("button", { className: "aero-option", textContent: "Link hinzufügen" });
+    const link = el("input", { className: "aero-input", type: "url", placeholder: "https://… direct image link (.jpg / .png / .webp / .gif)" });
+    const addLink = el("button", { className: "aero-option", textContent: "Add link" });
     addLink.addEventListener("click", async () => {
       const u = link.value.trim();
-      if (!isSafeImageUrl(u)) { status.textContent = "Bitte einen https-Bildlink einfügen."; return; }
+      if (!isSafeImageUrl(u)) { status.textContent = "Please paste an https image link."; return; }
       link.value = "";
-      status.textContent = "Bild wird geladen und für deinen Bildschirm vorbereitet …";
+      status.textContent = "Loading the image and preparing it for your screen …";
       try {
         // download once and prepare it like an upload
         const res = await fetch(u, { mode: "cors" });
@@ -4791,7 +4803,7 @@
       return g;
     };
     const toggles = el("div", { className: "aero-grid aero-grid-wide" });
-    for (const [key, label] of [["kenburns", "Langsamer Kamera-Zoom"], ["shuffle", "Zufällige Reihenfolge"]]) {
+    for (const [key, label] of [["kenburns", "Slow camera zoom"], ["shuffle", "Random order"]]) {
       const b = el("button", { className: "aero-option aero-toggle" + (o[key] ? " is-active" : "") }, [el("span", { className: "aero-dot" }), label]);
       b.addEventListener("click", () => { o[key] = !o[key]; save(); b.classList.toggle("is-active", !!o[key]); });
       toggles.append(b);
@@ -4799,20 +4811,20 @@
     const dimOut = el("span", { className: "aero-range-value", textContent: `${Math.round(o.dim * 100)} %` });
     const dim = el("input", { className: "aero-range", type: "range", min: 0, max: 0.85, step: 0.05, value: o.dim });
     dim.addEventListener("input", () => { o.dim = Number(dim.value); dimOut.textContent = `${Math.round(o.dim * 100)} %`; save(); });
-    const use = el("button", { className: "aero-option aero-wide-btn aero-primary", textContent: read(STORE.background, "") === "photo" ? "Änderungen übernehmen" : "Als Hintergrund verwenden" });
+    const use = el("button", { className: "aero-option aero-wide-btn aero-primary", textContent: read(STORE.background, "") === "photo" ? "Apply changes" : "Use as background" });
     use.addEventListener("click", () => restartWith({ [STORE.background]: "photo" }));
 
     wrap.append(
-      el("div", { className: "aero-hint", textContent: "Deine eigenen Bilder, zum Beispiel Anime-Wallpaper. Jedes Bild wird automatisch passend zu deinem Spotify-Fenster zugeschnitten und in voller Schärfe gespeichert – nur bei dir, nicht im Internet." }),
+      el("div", { className: "aero-hint", textContent: "Your own images, for example anime wallpapers. Each image is cropped to fit your Spotify window automatically and saved at full sharpness – only on your PC, never online." }),
       grid, status,
       el("div", { className: "aero-photo-add" }, [upload, file]),
       el("div", { className: "aero-photo-link" }, [link, addLink]),
-      el("h4", { textContent: "Effekt darüber" }),
-      chips("effect", [["none", "Keiner"], ["sakura", "Kirschblüten"], ["rain", "Regen"], ["snow", "Schnee"], ["lights", "Lichter"], ["sparkle", "Funkeln"]]),
-      el("h4", { textContent: "Bild wechseln" }),
-      chips("change", [["song", "Bei jedem Song"], ["1", "Jede Minute"], ["5", "Alle 5 Minuten"], ["off", "Nie"]]),
+      el("h4", { textContent: "Effect on top" }),
+      chips("effect", [["none", "None"], ["sakura", "Cherry blossoms"], ["rain", "Rain"], ["snow", "Snow"], ["lights", "Lights"], ["sparkle", "Sparkle"]]),
+      el("h4", { textContent: "Change image" }),
+      chips("change", [["song", "Every song"], ["1", "Every minute"], ["5", "Every 5 minutes"], ["off", "Never"]]),
       toggles,
-      el("h4", { textContent: "Abdunkeln" }),
+      el("h4", { textContent: "Darken" }),
       el("div", { className: "aero-range-row" }, [dim, dimOut]),
       use,
     );
@@ -4846,7 +4858,7 @@
     for (const [name, s] of Object.entries(SCHEMES)) {
       const swatch = el("span", { className: "aero-swatch" });
       swatch.style.background = `linear-gradient(135deg, #${s.main} 0 50%, #${s.button} 50% 100%)`;
-      const btn = el("button", { className: "aero-option" + (name === currentScheme ? " is-active" : "") }, [swatch, name]);
+      const btn = el("button", { className: "aero-option" + (name === currentScheme ? " is-active" : "") }, [swatch, SCHEME_LABELS[name] || name]);
       btn.addEventListener("click", () => restartWith({ [STORE.scheme]: name }));
       schemeGrid.append(btn);
     }
@@ -4854,10 +4866,10 @@
     const urlInput = el("input", {
       className: "aero-input",
       type: "url",
-      placeholder: "https://… direkter Link zu .jpg / .png / .gif",
+      placeholder: "https://… direct link to a .jpg / .png / .gif",
       value: read(STORE.imageUrl, ""),
     });
-    const hint = el("div", { className: "aero-hint", textContent: "Für „Eigenes Bild“: Link eintragen, dann auf „Eigenes Bild“ klicken." });
+    const hint = el("div", { className: "aero-hint", textContent: "For “Image link”: paste a link, then click “Image link”." });
 
     const bgGrid = el("div", { className: "aero-grid" });
     const kinds = [...Object.keys(STATIC_BACKGROUNDS), ...Object.keys(SCENES)];
@@ -4866,7 +4878,7 @@
       btn.addEventListener("click", () => {
         if (kind === "image" && !isSafeImageUrl(urlInput.value.trim())) {
           urlInput.focus();
-          hint.textContent = "Erst einen https-Bildlink eintragen.";
+          hint.textContent = "Paste an https image link first.";
           return;
         }
         const changes = { [STORE.background]: kind };
@@ -4882,39 +4894,39 @@
       btn.addEventListener("click", onClick);
       extras.append(btn);
     };
-    toggle("Animiert", !still, () => restartWith({ [STORE.motion]: still ? "on" : "off" }));
-    toggle("Tiefe mit der Maus", optionOn(STORE.parallax), () => restartWith({ [STORE.parallax]: optionOn(STORE.parallax) ? "off" : "on" }));
-    toggle("Funken am Mauszeiger", optionOn(STORE.trail), () => restartWith({ [STORE.trail]: optionOn(STORE.trail) ? "off" : "on" }));
-    toggle("Reagiert auf Musik", optionOn(STORE.react), () => restartWith({ [STORE.react]: optionOn(STORE.react) ? "off" : "on" }));
+    toggle("Animated", !still, () => restartWith({ [STORE.motion]: still ? "on" : "off" }));
+    toggle("Depth with the mouse", optionOn(STORE.parallax), () => restartWith({ [STORE.parallax]: optionOn(STORE.parallax) ? "off" : "on" }));
+    toggle("Sparks on the cursor", optionOn(STORE.trail), () => restartWith({ [STORE.trail]: optionOn(STORE.trail) ? "off" : "on" }));
+    toggle("Reacts to music", optionOn(STORE.react), () => restartWith({ [STORE.react]: optionOn(STORE.react) ? "off" : "on" }));
     const coverOn = read(STORE.cover, "off") === "on";
-    toggle("Akzentfarbe vom Album-Cover", coverOn, () => restartWith({ [STORE.cover]: coverOn ? "off" : "on" }));
+    toggle("Accent color from album cover", coverOn, () => restartWith({ [STORE.cover]: coverOn ? "off" : "on" }));
     const shuffleGrid = el("div", { className: "aero-grid" });
     const shuffleNow = read(STORE.shuffle, "off");
-    for (const [value, label] of [["off", "Aus"], ["start", "Bei jedem Start"], ["day", "Jeden Tag"]]) {
+    for (const [value, label] of [["off", "Off"], ["start", "Every start"], ["day", "Every day"]]) {
       const btn = el("button", { className: "aero-option" + (shuffleNow === value ? " is-active" : "") }, [label]);
       btn.addEventListener("click", () => { write(STORE.shuffle, value); for (const b of shuffleGrid.children) b.classList.toggle("is-active", b === btn); });
       shuffleGrid.append(btn);
     }
 
-    const xmasSection = [el("h3", { textContent: "Weihnachten & Silvester" }), xmasGrid];
+    const xmasSection = [el("h3", { textContent: "Christmas & New Year" }), xmasGrid];
     const mainSection = [el("h3", { textContent: "Themes" }), themeGrid];
     const root = el("div", { className: "aero-pane" }, [
       ...(isXmasSeason() ? [...xmasSection, ...mainSection] : [...mainSection, ...xmasSection]),
-      el("h3", { textContent: "Eigene Bilder" }),
+      el("h3", { textContent: "My Images" }),
       buildPhotoSection(),
-      el("h3", { textContent: "Jahreszeiten" }),
+      el("h3", { textContent: "Seasons" }),
       seasonGrid,
       el("h3", { textContent: "Extras" }),
       extras,
-      el("div", { className: "aero-hint", textContent: "„Reagiert auf Musik“: bei Pause wird die Szene langsamer, bei jedem neuen Song passiert etwas (Sternschnuppen, Schlitten, Feuerwerk …)." }),
-      el("h3", { textContent: "Theme-Mix" }),
+      el("div", { className: "aero-hint", textContent: "“Reacts to music”: the scene slows down while paused, and every new song triggers something (shooting stars, the sleigh, fireworks …)." }),
+      el("h3", { textContent: "Theme Mix" }),
       shuffleGrid,
-      el("div", { className: "aero-hint", textContent: "Theme-Mix wählt zufällig ein Theme, das zur Jahreszeit passt – ab dem nächsten Start." }),
+      el("div", { className: "aero-hint", textContent: "Theme Mix picks a random theme that fits the season – from the next start." }),
       el("details", { className: "aero-advanced" }, [
-        el("summary", { textContent: "Eigene Kombination" }),
-        el("h3", { textContent: "Farbschema" }),
+        el("summary", { textContent: "Custom combination" }),
+        el("h3", { textContent: "Color scheme" }),
         schemeGrid,
-        el("h3", { textContent: "Hintergrund" }),
+        el("h3", { textContent: "Background" }),
         bgGrid,
         urlInput,
         hint,
@@ -5068,8 +5080,8 @@
     // Sample card that uses the same classes and variables as Spotify's lyrics card.
     const mock = el("div", { className: "aero-ly-mock aero-ly-has-current" });
     mock.setAttribute("style", "--lyrics-color-active: #ffffff; --lyrics-color-inactive: rgba(255,190,235,0.9); --lyrics-color-passed: #ffffff; --lyrics-color-background: rgb(94,0,75);");
-    mock.append(el("div", { className: "aero-ly-mock-title", textContent: "Lyrics-Vorschau" }));
-    [["passed", "Das war die Zeile davor"], ["active", "Diese Zeile wird gerade gesungen"], ["", "Hier kommt die nächste Zeile"], ["", "und noch eine danach"]].forEach(([state, text]) => {
+    mock.append(el("div", { className: "aero-ly-mock-title", textContent: "Lyrics preview" }));
+    [["passed", "This was the line before"], ["active", "This line is being sung now"], ["", "Here comes the next line"], ["", "and one more after that"]].forEach(([state, text]) => {
       mock.append(el("div", { className: "aero-ly-line " + state + (state === "active" ? " aero-ly-current" : "") }, [el("div", { className: "lyrics-lyricsContent-text", textContent: text })]));
     });
 
@@ -5119,7 +5131,7 @@
       return grid;
     };
 
-    const reset = el("button", { className: "aero-option aero-reset", textContent: "Alles zurücksetzen" });
+    const reset = el("button", { className: "aero-option aero-reset", textContent: "Reset everything" });
     reset.addEventListener("click", () => {
       o = { ...LYRICS_DEFAULTS };
       save();
@@ -5128,42 +5140,42 @@
 
     pane.append(
       mock,
-      el("div", { className: "aero-hint", textContent: "Änderungen wirken sofort, auch auf die echte Lyrics-Karte rechts." }),
-      ...section("Farbe der aktuellen Zeile", chips("color", [
-        ["song", "Songfarbe", "linear-gradient(135deg, #ffb8e8, #5e004b)"],
-        ["accent", "Akzent", "var(--spice-button)"],
-        ["white", "Weiß", "#ffffff"],
+      el("div", { className: "aero-hint", textContent: "Changes apply right away, also to the real lyrics card on the right." }),
+      ...section("Color of the current line", chips("color", [
+        ["song", "Song color", "linear-gradient(135deg, #ffb8e8, #5e004b)"],
+        ["accent", "Accent", "var(--spice-button)"],
+        ["white", "White", "#ffffff"],
         ["gold", "Gold", "#ffd278"],
-        ["pink", "Rosa", "#ff8cc8"],
+        ["pink", "Pink", "#ff8cc8"],
         ["cyan", "Cyan", "#78e1ff"],
         ["mint", "Mint", "#82ffbe"],
-        ["rainbow", "Regenbogen", "conic-gradient(red, orange, yellow, lime, cyan, blue, magenta, red)"],
+        ["rainbow", "Rainbow", "conic-gradient(red, orange, yellow, lime, cyan, blue, magenta, red)"],
       ])),
-      ...section("Andere Zeilen (Helligkeit)", slider("dim", 0.15, 0.95, 0.05, (v) => `${Math.round(v * 100)} %`)),
-      ...section("Schrift", chips("font", [["spotify", "Spotify"], ["clean", "Klar"], ["serif", "Serif"], ["mono", "Mono"], ["narrow", "Schmal"], ["hand", "Handschrift"]])),
-      ...section("Größe", slider("size", 0.6, 1.8, 0.05, (v) => `${Math.round(v * 100)} %`)),
-      toggles([["bold", "Fett"], ["upper", "GROSSBUCHSTABEN"]]),
-      ...section("Ausrichtung", chips("align", [["left", "Links"], ["center", "Mitte"], ["right", "Rechts"]])),
-      ...section("Leuchten", chips("glow", [["none", "Aus"], ["soft", "Leicht"], ["strong", "Stark"]])),
-      ...section("Karte", chips("card", [["glass", "Glas"], ["clear", "Durchsichtig"], ["dark", "Dunkel"], ["song", "Songfarbe"], ["accent", "Akzent"]])),
-      ...section("Auftritt der aktuellen Zeile", chips("entry", [
-        ["none", "Aus"], ["pop", "Pop"], ["slide", "Reinrutschen"], ["blur", "Aus der Unschärfe"], ["sweep", "Karaoke"],
-        ["type", "Schreibmaschine"], ["neon", "Neon-Flackern"], ["drop", "Fallen"], ["zoom", "Heranzoomen"],
+      ...section("Other lines (brightness)", slider("dim", 0.15, 0.95, 0.05, (v) => `${Math.round(v * 100)} %`)),
+      ...section("Font", chips("font", [["spotify", "Spotify"], ["clean", "Clean"], ["serif", "Serif"], ["mono", "Mono"], ["narrow", "Narrow"], ["hand", "Handwritten"]])),
+      ...section("Size", slider("size", 0.6, 1.8, 0.05, (v) => `${Math.round(v * 100)} %`)),
+      toggles([["bold", "Bold"], ["upper", "UPPERCASE"]]),
+      ...section("Alignment", chips("align", [["left", "Left"], ["center", "Center"], ["right", "Right"]])),
+      ...section("Glow", chips("glow", [["none", "Off"], ["soft", "Soft"], ["strong", "Strong"]])),
+      ...section("Card", chips("card", [["glass", "Glass"], ["clear", "Clear"], ["dark", "Dark"], ["song", "Song color"], ["accent", "Accent"]])),
+      ...section("How the current line appears", chips("entry", [
+        ["none", "Off"], ["pop", "Pop"], ["slide", "Slide in"], ["blur", "Blur in"], ["sweep", "Karaoke"],
+        ["type", "Typewriter"], ["neon", "Neon flicker"], ["drop", "Drop"], ["zoom", "Zoom in"],
       ])),
-      ...section("Bewegung aller Zeilen", chips("motion", [
-        ["none", "Aus"], ["float", "Schweben"], ["wave", "Welle"], ["sway", "Wiegen"], ["breathe", "Atmen"], ["drift", "Treiben"], ["pulse", "Pulsieren zur Musik"],
+      ...section("Motion of all lines", chips("motion", [
+        ["none", "Off"], ["float", "Float"], ["wave", "Wave"], ["sway", "Sway"], ["breathe", "Breathe"], ["drift", "Drift"], ["pulse", "Pulse to the music"],
       ])),
-      ...section("Zeilenabstand", chips("gap", [["normal", "Normal"], ["airy", "Luftig"], ["wide", "Weit"]])),
-      toggles([["focus", "Fokus: aktuelle Zeile groß, andere unscharf"]]),
-      ...section("Wo", toggles([["page", "Auch auf der großen Lyrics-Seite und im Vollbild"]])),
-      ...section("Hintergrund (Lyrics-Seite und Vollbild)", chips("bg", [
-        ["song", "Songfarbe", "linear-gradient(135deg, #ffb8e8, #5e004b)"],
+      ...section("Line spacing", chips("gap", [["normal", "Normal"], ["airy", "Airy"], ["wide", "Wide"]])),
+      toggles([["focus", "Focus: current line larger, others blurred"]]),
+      ...section("Where", toggles([["page", "Also on the big lyrics page and in full screen"]])),
+      ...section("Background (lyrics page and full screen)", chips("bg", [
+        ["song", "Song color", "linear-gradient(135deg, #ffb8e8, #5e004b)"],
         ["theme", "Theme", "linear-gradient(135deg, #0a1532, #7083ab)"],
-        ["cover", "Cover (unscharf)", "conic-gradient(#ff5e9a, #ffb84d, #4dd0ff, #a06bff, #ff5e9a)"],
-        ["gradient", "Farbverlauf", "linear-gradient(135deg, #5e004b, var(--spice-button))"],
-        ["dark", "Dunkel", "#060609"],
+        ["cover", "Cover (blurred)", "conic-gradient(#ff5e9a, #ffb84d, #4dd0ff, #a06bff, #ff5e9a)"],
+        ["gradient", "Gradient", "linear-gradient(135deg, #5e004b, var(--spice-button))"],
+        ["dark", "Dark", "#060609"],
       ])),
-      ...section("Hintergrund abdunkeln", slider("bgDim", 0, 0.85, 0.05, (v) => `${Math.round(v * 100)} %`)),
+      ...section("Darken background", slider("bgDim", 0, 0.85, 0.05, (v) => `${Math.round(v * 100)} %`)),
       reset,
     );
     return pane;

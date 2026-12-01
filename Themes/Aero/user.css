@@ -1,6 +1,6 @@
 /* Aero theme for Spicetify.
    Scheme and background are picked with the "Themes" button in the top bar (theme.js).
-   --aero-bg-image is set by theme.js when "Eigenes Bild" is chosen. */
+   --aero-bg-image is set by theme.js when "Image link" is chosen. */
 :root {
   --aero-bg-image: none;
   --aero-bg-gradient:
@@ -627,7 +627,7 @@ html.aero-ly-fullscreen.aero-ly-bg-on .Root__globalNav { visibility: hidden !imp
   #aero-ly-bg * { animation: none !important; }
 }
 
-/* ---- Eigene Bilder (picker) ---- */
+/* ---- My Images (picker) ---- */
 .aero-photo h4 { margin: 12px 0 6px; font-size: 12px; font-weight: 700; color: var(--spice-subtext); text-transform: uppercase; letter-spacing: 0.04em; }
 .aero-photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin: 8px 0 4px; }
 .aero-photo-thumb { position: relative; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: rgba(var(--spice-rgb-text), 0.06); }
