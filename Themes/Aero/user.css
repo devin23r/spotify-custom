@@ -533,16 +533,41 @@ html.aero-ly-entry-zoom.aero-ly-page :is(.Root__main-view, .Root__cinema-view) [
   animation-delay: 0s !important;
   transform-origin: var(--aero-ly-origin, left center);
 }
+/* Karaoke: the sung color sweeps across the line.
+   - duration / start come from theme.js (learned singing pace; a redrawn line keeps its progress)
+   - the text is laid out inline, so a line that wraps fills row by row instead of all rows at once
+     (the background of an inline box runs through its rows as if they were one long row)
+   - text-shadow would be painted on top of the clipped gradient and hide it, so depth and glow
+     come from drop-shadow filters instead */
+html.aero-ly-entry-sweep :is([data-testid="lyrics-npv-section"], .aero-ly-mock) .aero-ly-current,
+html.aero-ly-entry-sweep.aero-ly-page :is(.Root__main-view, .Root__cinema-view) [style*="--lyrics-color-active"] .aero-ly-current {
+  text-align: var(--aero-ly-align, left);
+  padding-block: var(--aero-ly-gap, 0em);   /* inline text has no vertical margin: keep the line spacing */
+}
 html.aero-ly-entry-sweep :is([data-testid="lyrics-npv-section"], .aero-ly-mock) .aero-ly-current .lyrics-lyricsContent-text,
 html.aero-ly-entry-sweep.aero-ly-page :is(.Root__main-view, .Root__cinema-view) [style*="--lyrics-color-active"] .aero-ly-current .lyrics-lyricsContent-text {
-  background-image: linear-gradient(90deg, var(--lyrics-color-active) 0 50%, var(--lyrics-color-inactive) 50% 100%);
+  display: inline;
+  -webkit-box-decoration-break: slice;
+  box-decoration-break: slice;
+  background-image: linear-gradient(90deg, var(--lyrics-color-active) 0 48%, var(--lyrics-color-inactive) 52% 100%);
   background-size: 200% 100%;
   background-position: 100% 0;
+  background-repeat: no-repeat;
   -webkit-background-clip: text;
   background-clip: text;
+  color: var(--lyrics-color-active);
   -webkit-text-fill-color: transparent;
-  animation: aero-ly-sweep 2.8s linear forwards;
-  animation-delay: 0s !important;
+  text-shadow: none !important;
+  filter: drop-shadow(0 0 calc(var(--aero-ly-glow, 0px) * 0.6) color-mix(in srgb, var(--lyrics-color-active) 55%, transparent))
+          drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45)) !important;
+  opacity: 1 !important;
+  transition: none;
+  animation: aero-ly-sweep var(--aero-ly-dur, 2.4s) linear both !important;
+  animation-delay: var(--aero-ly-delay, 0s) !important;
+}
+/* paused music = frozen sweep (not in the settings preview, which always plays) */
+html.aero-ly-entry-sweep:not(.aero-playing) :is([data-testid="lyrics-npv-section"], .Root__main-view, .Root__cinema-view) .aero-ly-current .lyrics-lyricsContent-text {
+  animation-play-state: paused !important;
 }
 @media (prefers-reduced-motion: reduce) {
   html[class*="aero-ly-motion"] .lyrics-lyricsContent-text { animation: none !important; }

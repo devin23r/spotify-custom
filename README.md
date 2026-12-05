@@ -104,7 +104,9 @@ The same button has a second tab, **Lyrics**. It changes the lyrics preview card
 - **Alignment**: left, center, right
 - **Glow**: glow around the text
 - **Card**: Glass (blurred), Clear, Dark, Song color, Accent
-- **How the current line appears**: Pop, Slide in, Blur in, Karaoke (color sweeps across), Typewriter, Neon flicker, Drop, Zoom in
+- **How the current line appears**: Pop, Slide in, Blur in, Karaoke, Typewriter, Neon flicker, Drop, Zoom in
+  - **Karaoke**: the color sweeps across the line while it is sung. Long lines fill row by row. The sweep stops while the music is paused.
+  - Spotify does not show line times, so the speed is learned from the song: from the second line on, the sweep follows the singing pace.
 - **Motion of all lines**: Float, Wave, Sway, Breathe, Drift, or Pulse to the music
 - **Line spacing**: normal, airy, wide
 - **Focus**: the line being sung grows a little and the other lines blur softly

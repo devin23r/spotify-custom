@@ -5037,17 +5037,64 @@
     return page ? { el: page, full: false } : null;
   }
 
+  // Karaoke: the color should sweep across a line in the time the line is sung. Spotify's lyrics view
+  // shows no line times, so the pace (seconds per letter) is learned from how long the earlier lines of
+  // this song lasted; until then a normal singing pace is assumed. Pausing freezes the sweep (user.css).
+  const lyKara = new WeakMap();                 // container -> state of its sung line
+  let lyPace = { uri: null, samples: [] };
+  function karaPace() {
+    const s = [...lyPace.samples].sort((a, b) => a - b);
+    return s.length >= 2 ? s[Math.floor(s.length * 0.4)] : 0.075;
+  }
+  function karaokeTiming(container, current, text, index) {
+    if (lyricsNow.entry !== "sweep") return;
+    const now = performance.now() / 1000;
+    const ps = playState();
+    if (ps?.uri && ps.uri !== lyPace.uri) lyPace = { uri: ps.uri, samples: [] };
+    let st = lyKara.get(container);
+    if (!st) { st = { key: null, start: 0, chars: 0, paused: false }; lyKara.set(container, st); }
+    if (ps && !ps.playing) st.paused = true;
+    if (!current || !text) { st.key = null; return; }
+    const words = text.textContent.trim();
+    const key = index + "|" + words;
+    if (key !== st.key) {
+      // the line before has just ended: learn the pace from it (not across pauses or jumps)
+      if (st.key && !st.paused && st.chars >= 4) {
+        const per = (now - st.start) / st.chars;
+        if (per > 0.025 && per < 0.5) { lyPace.samples.push(per); if (lyPace.samples.length > 14) lyPace.samples.shift(); }
+      }
+      Object.assign(st, { key, start: now, chars: words.replace(/\s+/g, "").length, paused: !!ps && !ps.playing });
+      st.dur = clamp(st.chars * karaPace() * 0.92, 0.8, 9);
+    }
+    // duration and start are only set when the sweep (re)starts: when Spotify redraws the same
+    // line, the new element continues where the old one was instead of starting over
+    if (!current.classList.contains("aero-ly-current")) {
+      text.style.setProperty("--aero-ly-dur", st.dur.toFixed(2) + "s");
+      text.style.setProperty("--aero-ly-delay", (-(now - st.start)).toFixed(2) + "s");
+    }
+  }
+  // line changes are caught faster while karaoke is on, so the sweep starts in time
+  setInterval(() => {
+    if (lyricsNow.entry !== "sweep" || document.hidden) return;
+    const host = lyricsNow.page ? lyricsHost() : null;
+    if (host) markCurrent(host.el, document.querySelector(host.full ? ".Root__cinema-view" : ".Root__main-view"));
+    const card = document.querySelector('[data-testid="lyrics-npv-section"]');
+    if (card) markCurrent(card, card);
+  }, 100);
+
   // Spotify has no stable class for the sung line, only its color: the current line is the last
   // line that is not in the "upcoming" color before the upcoming lines start.
   function markCurrent(container, viewEl) {
     const upcoming = normColor(getComputedStyle(container).getPropertyValue("--lyrics-color-inactive").trim());
-    let current = null, seen = false;
+    let current = null, currentText = null, index = -1, seen = false, i = 0;
     for (const t of container.querySelectorAll(".lyrics-lyricsContent-text")) {
       if (!t.textContent.trim()) continue;
       const isUpcoming = normColor(getComputedStyle(t.parentElement).color) === upcoming;
-      if (!isUpcoming) { current = t.parentElement; seen = true; } else if (seen) break;
+      if (!isUpcoming) { current = t.parentElement; currentText = t; index = i; seen = true; } else if (seen) break;
+      i++;
     }
     for (const w of container.querySelectorAll(".aero-ly-current")) if (w !== current) w.classList.remove("aero-ly-current");
+    karaokeTiming(container, current, currentText, index);
     if (current) current.classList.add("aero-ly-current");
     // When you scroll away from the sung line (Spotify shows "Sync"), nothing gets blurred.
     let visible = false;
