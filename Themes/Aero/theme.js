@@ -5040,6 +5040,8 @@
   // Karaoke: the color should sweep across a line in the time the line is sung. Spotify's lyrics view
   // shows no line times, so the pace (seconds per letter) is learned from how long the earlier lines of
   // this song lasted; until then a normal singing pace is assumed. Pausing freezes the sweep (user.css).
+  // Typewriter uses the same timing (it types the line while it is sung).
+  const KARA_ENTRIES = ["sweep", "type"];
   const lyKara = new WeakMap();                 // container -> state of its sung line
   let lyPace = { uri: null, samples: [] };
   function karaPace() {
@@ -5047,7 +5049,7 @@
     return s.length >= 2 ? s[Math.floor(s.length * 0.4)] : 0.075;
   }
   function karaokeTiming(container, current, text, index) {
-    if (lyricsNow.entry !== "sweep") return;
+    if (!KARA_ENTRIES.includes(lyricsNow.entry)) return;
     const now = performance.now() / 1000;
     const ps = playState();
     if (ps?.uri && ps.uri !== lyPace.uri) lyPace = { uri: ps.uri, samples: [] };
@@ -5071,11 +5073,12 @@
     if (!current.classList.contains("aero-ly-current")) {
       text.style.setProperty("--aero-ly-dur", st.dur.toFixed(2) + "s");
       text.style.setProperty("--aero-ly-delay", (-(now - st.start)).toFixed(2) + "s");
+      text.style.setProperty("--aero-ly-steps", String(Math.max(1, words.length)));   // typewriter: one step per letter
     }
   }
-  // line changes are caught faster while karaoke is on, so the sweep starts in time
+  // line changes are caught faster while karaoke / typewriter is on, so the line starts in time
   setInterval(() => {
-    if (lyricsNow.entry !== "sweep" || document.hidden) return;
+    if (!KARA_ENTRIES.includes(lyricsNow.entry) || document.hidden) return;
     const host = lyricsNow.page ? lyricsHost() : null;
     if (host) markCurrent(host.el, document.querySelector(host.full ? ".Root__cinema-view" : ".Root__main-view"));
     const card = document.querySelector('[data-testid="lyrics-npv-section"]');
