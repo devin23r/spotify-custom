@@ -383,7 +383,8 @@ html.aero-ly-bg-on :is(.Root__main-view, .Root__cinema-view) [style*="--lyrics-c
   --lyrics-color-background: transparent !important;
 }
 /* while music plays Spotify paints a song-color gradient (background-image) on the full-screen view */
-html.aero-ly-bg-on .Root__cinema-view div:not(.os-scrollbar-handle) {
+/* (not the lyric text itself: karaoke paints the sung line with a background gradient) */
+html.aero-ly-bg-on .Root__cinema-view div:not(.os-scrollbar-handle):not(.lyrics-lyricsContent-text) {
   background-color: transparent !important;
   background-image: none !important;
 }
@@ -549,12 +550,15 @@ html.aero-ly-entry-sweep.aero-ly-page :is(.Root__main-view, .Root__cinema-view) 
   display: inline;
   -webkit-box-decoration-break: slice;
   box-decoration-break: slice;
-  background-image: linear-gradient(90deg, var(--lyrics-color-active) 0 48%, var(--lyrics-color-inactive) 52% 100%);
-  background-size: 200% 100%;
+  /* !important: the glyphs are see-through here, so if any other rule removed this gradient the
+     line would turn invisible (that happened in full screen) */
+  background-image: linear-gradient(90deg, var(--lyrics-color-active) 0 48%, var(--lyrics-color-inactive) 52% 100%) !important;
+  background-size: 200% 100% !important;
   background-position: 100% 0;
-  background-repeat: no-repeat;
-  -webkit-background-clip: text;
-  background-clip: text;
+  background-repeat: no-repeat !important;
+  background-color: transparent !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
   color: var(--lyrics-color-active);
   -webkit-text-fill-color: transparent;
   text-shadow: none !important;
